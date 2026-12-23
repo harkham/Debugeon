@@ -1,4 +1,10 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <rect width="64" height="64" rx="14" fill="#4f46e5"/>
-  <text x="32" y="32" dy="0.35em" text-anchor="middle" font-family="ui-sans-serif, system-ui, -apple-system, sans-serif" font-size="26" font-weight="600" fill="#ffffff">BD</text>
+  <rect width="64" height="64" rx="13" fill="#7a2f5e"/>
+  <g fill="none" stroke="#2a0f26" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M22 26l-9-6-1-7M20 36H9l-3 6M22 46l-8 6v6M42 26l9-6 1-7M44 36h11l3 6M42 46l8 6v6"/>
+  </g>
+  <path d="M24 17q8-9 16 0l-2 6H26z" fill="#2a0f26"/>
+  <path d="M20 29q0-8 12-8t12 8v2H20z" fill="#ffc45c"/>
+  <path d="M31 33v25Q18 55 18 40q0-4 1.500-7zM33 33v25q13-3 13-18 0-4-1.500-7z" fill="#ffc45c"/>
+  <path d="M23 37q-2 8 3 14" stroke="#fff3d6" stroke-width="2.600" stroke-linecap="round" fill="none"/>
 </svg>
