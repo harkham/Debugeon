@@ -1,0 +1,34 @@
+name: Commits
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, edited]
+
+permissions:
+  contents: read
+
+jobs:
+  messages:
+    name: Messages de commit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Vérifier le titre de la PR et ses commits
+        env:
+          TITLE: ${{ github.event.pull_request.title }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          status=0
+          # Une fusion « squash » fait du titre de la PR le message du commit.
+          echo "$TITLE" | .githooks/commit-msg /dev/stdin || status=1
+          commits=$(git rev-list --no-merges "$BASE..$HEAD")
+          for sha in $commits; do
+            git log -1 --format=%B "$sha" | .githooks/commit-msg /dev/stdin || status=1
+          done
+          exit $status

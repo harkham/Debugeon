@@ -1,0 +1,42 @@
+#!/bin/sh
+# Refuse les messages que release-please ignorerait ou compterait mal sans le dire.
+# Git l'appelle à chaque commit, la CI sur chaque PR : .githooks/commit-msg <fichier>
+
+types='build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test'
+message=$(git stripspace --strip-comments <"$1")
+subject=$(printf '%s\n' "$message" | head -n 1)
+
+refuse() {
+  cat >&2 <<EOF
+
+Message de commit refusé : $1
+
+  $subject
+
+Le format est « type(portée facultative): description », par exemple :
+
+  fix: corrige la porte du troisième étage      correctif
+  feat(parser): accepte les listes vides        mineur
+  feat!: renomme le mot-clé let en var          majeur
+
+Types : $(printf '%s' "$types" | tr '|' ' '). Détails dans CONTRIBUTING.md.
+
+EOF
+  exit 1
+}
+
+# En local seulement : ce que Git écrit lui-même, et ce qui disparaîtra au rebase.
+if [ -z "$CI" ]; then
+  case $subject in
+    '' | 'fixup! '* | 'squash! '* | 'amend! '*) exit 0 ;;
+  esac
+  git rev-parse --quiet --verify MERGE_HEAD >/dev/null && exit 0
+fi
+
+printf '%s\n' "$subject" | grep -Eq "^($types)(\([^()]+\))?!?: [^ ]" ||
+  refuse "la première ligne ne suit pas Conventional Commits."
+
+# Mal orthographié, ce pied passe pour du texte et le changement cassant sort en correctif.
+if printf '%s\n' "$message" | grep -Ei '^breaking[ -]change' | grep -Eqv '^BREAKING[ -]CHANGE: [^ ]'; then
+  refuse "un changement cassant s'écrit exactement « BREAKING CHANGE: description »."
+fi
