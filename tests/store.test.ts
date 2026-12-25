@@ -5,7 +5,9 @@ const disk = new Map<string, string>()
 const localStorage = { getItem: (key: string) => disk.get(key) ?? null, setItem: vi.fn((key: string, value: string) => void disk.set(key, value)) }
 vi.stubGlobal('location', location)
 vi.stubGlobal('localStorage', localStorage)
-const { actions, mirror, parseHash, player, toHash, useGame } = await import('../src/game/store')
+let requests = 0
+vi.stubGlobal('navigator', { languages: ['en'], storage: { persist: async () => void requests++ } })
+const { actions, mirror, parseHash, parseLink, player, toHash, useGame } = await import('../src/game/store')
 actions.toggleMute()
 
 describe('adresses', () => {
@@ -27,6 +29,12 @@ describe('adresses', () => {
     const screen = { kind: 'save', code: 'eJyL-_' } as const
     expect(parseHash(toHash(screen))).toEqual(screen)
   })
+})
+
+describe('lien collé', () => {
+  const screen = { kind: 'save', code: 'eJyL-_' }
+  it.each(['https://harkham.github.io/Debugeon/#/save/eJyL-_/1', '  #/save/eJyL-_/1\n', 'Ma partie : https://x.fr/#/save/eJyL-_/1.'])('%j', (text) => expect(parseLink(text)).toEqual(screen))
+  it.each(['', 'bonjour', 'https://harkham.github.io/Debugeon/', '#/save/eJyL-_', '#/save/eJyL-_/2', '#/room/2'])('refuse %j', (text) => expect(parseLink(text)).toBeNull())
 })
 
 describe('changer de langue dans une salle', () => {
@@ -85,6 +93,19 @@ describe('recevoir une partie', () => {
     actions.leaveSave()
     expect(location.hash).toBe('#/')
     expect(disk.get('debugeon')).toBe(before)
+  })
+  it('demande au navigateur de la protéger, une seule fois', () => {
+    actions.leaveSave({ solved: { fencepost: true, inverted: true, misplaced: true }, sources: {}, openAll: false })
+    expect(requests).toBe(1)
+  })
+  it('prévient quand le navigateur refuse de l’enregistrer, jusqu’à ce qu’il y arrive', () => {
+    localStorage.setItem.mockImplementationOnce(() => {
+      throw new Error('plein')
+    })
+    actions.setSpeed(4)
+    expect(useGame.getState().stored).toBe(false)
+    actions.setSpeed(1)
+    expect(useGame.getState().stored).toBe(true)
   })
   it('suit un autre onglet sans lui répondre, et n’efface pas son avance', () => {
     const { muted } = useGame.getState()

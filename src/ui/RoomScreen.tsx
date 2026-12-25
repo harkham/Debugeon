@@ -6,8 +6,9 @@ import type { WorldEvent } from '../game/world'
 import { Editor } from './Editor'
 import { Guide } from './Guide'
 import { Inspector } from './Inspector'
-import { LanguageButton, SoundButton } from './Menu'
+import { HomeButton, LanguageButton, SoundButton } from './Menu'
 import { Prose } from './Prose'
+import { RoomsButton } from './Rooms'
 import { Victory } from './Victory'
 import { pin, useSceneFrame, useSceneRegion, useStage } from './stage-context'
 
@@ -67,7 +68,9 @@ export function RoomScreen({ index }: { index: number }) {
     <main className={`room-screen ${wide ? 'wide-inspector' : ''}`}>
       <div className="room-stage">
         <header className="room-header">
-          <button className="slab" onClick={() => actions.go({ kind: 'map', floor: room.floor })}>{t.room.leave}</button>
+          <HomeButton />
+          <button className="slab" onClick={() => actions.go({ kind: 'map', floor: room.floor })}>{t.room.map}</button>
+          <RoomsButton />
           <LanguageButton />
           <SoundButton />
         </header>
@@ -107,12 +110,15 @@ function Brief({ index }: { index: number }) {
   const t = useTexts()
   const room = ROOMS[index]
   const { title, brief, hints: all } = t.rooms[room.id]
+  const siblings = ROOMS.filter((r) => r.floor === room.floor)
   const hints = useGame((s) => s.hints)
   const variant = useGame((s) => s.variant)
   const seen = useGame((s) => s.seen)
   const list = useRef<HTMLOListElement>(null)
   // Les indices recouvrent une partie de la scène : on peut les replier sans les perdre.
   const [open, setOpen] = useState(true)
+  const solved = useGame((s) => s.solved[room.id])
+  const [lesson, setLesson] = useState(false)
   const ask = () => {
     setOpen(true)
     actions.hint()
@@ -121,6 +127,7 @@ function Brief({ index }: { index: number }) {
   useEffect(() => void list.current?.lastElementChild?.scrollIntoView({ block: 'nearest', inline: 'start' }), [hints, open])
   return (
     <section className="brief">
+      <p className="place">{t.room.place(t.floors[room.floor].name, siblings.indexOf(room) + 1, siblings.length)}</p>
       <h1>{title}</h1>
       <p><Prose>{brief}</Prose></p>
       {room.variants.length > 1 && (
@@ -135,8 +142,15 @@ function Brief({ index }: { index: number }) {
       )}
       <div className="hint-actions">
         {hints > 0 && <button className="link more" onClick={() => setOpen(!open)}>{open ? t.room.hideHints : t.room.showHints(hints)}</button>}
-        {hints < 3 && <button className={`link ${hints > 0 ? 'more' : ''}`} onClick={ask}>{hints === 0 ? t.room.hint : t.room.nextHint}</button>}
+        {hints < 3 && <button className={`link ${hints > 0 || solved ? 'more' : ''}`} onClick={ask}>{hints === 0 ? t.room.hint : t.room.nextHint}</button>}
+        {solved && <button className="link more" aria-expanded={lesson} onClick={() => setLesson(!lesson)}>{lesson ? t.room.hideLesson : t.room.lesson}</button>}
       </div>
+      {solved && lesson && (
+        <p className="lesson">
+          <strong>{t.lessons[room.id].error}</strong>
+          <span>{t.lessons[room.id].spot}</span>
+        </p>
+      )}
       <ol className="hints" aria-live="polite" ref={list}>
         {open && all.slice(0, hints).map((hint, i) => <li key={i}><Prose>{hint}</Prose></li>)}
       </ol>

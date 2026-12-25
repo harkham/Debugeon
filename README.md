@@ -30,7 +30,7 @@ pnpm test       # language, rooms, player and translations
 pnpm build      # static build in dist/
 ```
 
-You need a recent browser with WebGL 2. Your progress is kept in the browser. To move it to another device, “Save my game” on the map gives a link and a QR code: no account, no server.
+You need a recent browser with WebGL 2. Your progress is kept in the browser. To move it to another device, “Save my game” on the map gives a link and a QR code: no account, no server. Open it there, or paste it under “I already have a game” on the title screen.
 
 ## The game
 

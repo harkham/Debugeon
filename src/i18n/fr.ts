@@ -161,26 +161,29 @@ export const fr = {
 
   app: {
     noWebGL: 'Le donjon a besoin de WebGL 2 pour s’afficher. Active l’accélération matérielle du navigateur, puis recharge la page.',
-    mute: 'Couper le son', unmute: 'Activer le son',
+    home: 'Accueil', mute: 'Couper le son', unmute: 'Activer le son',
   },
   title: {
     pitch: 'Chaque salle est un programme. Regarde-le tourner, trouve où il se trompe et répare-le avec le moins de retouches possible.',
-    start: 'Descendre', resume: (title: string) => `Reprendre : ${title}`, map: 'Voir le donjon',
+    start: 'Descendre', resume: (title: string) => `Reprendre : ${title}`, map: 'Voir la carte',
     demo: 'Ce programme tourne derrière ce texte. Pourquoi ne s’arrête-t-il jamais ?',
     version: 'Version',
   },
   map: {
     floors: 'Étages',
-    openAll: 'Ouvrir tous les étages', closeAll: 'Refermer les étages', openShort: 'Tout ouvrir', closeShort: 'Refermer',
+    openAll: 'Ouvrir tous les étages', closeAll: 'Refermer les étages',
     unsolved: 'À résoudre', locked: 'Résous deux salles à l’étage du dessus',
     solved: 'Résolue',
     progress: (n: number, total: number) => `${n} salle${s(n)} résolue${s(n)} sur ${total}`,
   },
+  /** La fenêtre qui liste toutes les salles. */
+  roomList: { open: 'Salles', title: 'Choisir une salle', here: 'Tu es ici', close: 'Fermer' },
   room: {
-    leave: 'Remonter',
+    map: 'Carte', place: (floor: string, n: number, total: number) => `${floor}, salle ${n} sur ${total}`,
     trials: 'Épreuves', trial: (n: number) => `Épreuve ${n}`, passed: ', réussie', failed: ', échouée',
     hint: 'Demander un indice', nextHint: 'Un indice plus précis',
     hideHints: 'Masquer les indices', showHints: (n: number) => `Revoir les indices (${n})`,
+    lesson: 'Relire la leçon', hideLesson: 'Masquer la leçon',
     crystals: 'Cristaux', oil: 'Huile', target: 'Nombre cherché', reads: 'Lectures restantes',
     notAll: (passed: number, failing: number) => `Épreuve ${passed} réussie, mais pas l’épreuve ${failing}.`,
     sameProgram: 'Le même programme doit convenir à toutes les salles.', seeTrial: (n: number) => `Voir l’épreuve ${n}`,
@@ -194,6 +197,7 @@ export const fr = {
     label: 'Programme de la salle',
     patch: (n: number, limit: number) => (n === 0 ? `${edits(limit)} au maximum` : `${edits(n)}, ${limit} au maximum`),
     patchHelp: 'Mots et symboles ajoutés, enlevés ou remplacés. Au-delà du maximum, le programme se lance quand même, mais la salle n’est pas résolue.',
+    keys: 'Signes du langage', undo: 'Annuler la dernière modification',
     reset: 'Tout annuler', line: (n: number) => `Ligne ${n}`,
     typed: (name: string, type: string) => `${name} : ${type}`, returns: (type: string) => `Renvoie : ${type}.`,
     global: 'Variable du programme, visible partout.', local: 'Variable locale à ce bloc.',
@@ -222,7 +226,8 @@ continue                # passer au tour suivant`,
   victory: {
     title: 'Salle résolue',
     stats: (n: number, cycles: number) => `${edits(n)}, ${cycles} instructions exécutées à l’épreuve la plus longue.`,
-    next: 'Salle suivante', map: 'Revenir au donjon', stay: 'Rester ici',
+    next: 'Salle suivante', map: 'Voir la carte', stay: 'Rester ici',
+    floorDone: 'Étage terminé ! Un lien met ta partie à l’abri si ce navigateur l’efface.',
   },
   /** La fenêtre qui donne le lien d'une partie. */
   share: {
@@ -232,12 +237,20 @@ continue                # passer au tour suivant`,
     contents: (rooms: number, programs: number) =>
       `Le lien contient ${[rooms > 0 && `${rooms} salle${s(rooms)} résolue${s(rooms)}`, programs > 0 && `${programs} programme${s(programs)}`].filter(Boolean).join(' et ')}.`,
     snapshot: 'Il garde ta partie telle qu’elle est maintenant. Si tu avances encore, refais-en un.',
+    kept: 'Partie enregistrée dans ce navigateur.',
+    notKept: 'Ce navigateur n’enregistre pas ta partie. Garde son lien pour ne pas la perdre.',
     link: 'Lien de ta partie', copy: 'Copier le lien', copied: 'Lien copié',
     copyFailed: 'Le navigateur a refusé la copie. Le lien est sélectionné, copie-le toi-même.',
     qr: 'QR code de ta partie',
     qrPartial: 'Tes programmes sont trop longs pour le code, qui n’emporte que tes salles résolues. Le lien, lui, contient tout.',
     linkPartial: 'Tes programmes sont trop longs pour un lien, qui n’emporte que tes salles résolues.',
     close: 'Fermer',
+  },
+  /** La fenêtre où l'on colle le lien d'une partie. */
+  import: {
+    open: 'J’ai déjà une partie', title: 'Retrouver ma partie',
+    about: 'Colle ici le lien obtenu avec « Sauvegarder ma partie » sur l’autre appareil.',
+    accept: 'Continuer', wrong: 'Ce n’est pas le lien d’une partie, ou il en manque un morceau.',
   },
   /** À l'ouverture d'un lien. */
   restore: {

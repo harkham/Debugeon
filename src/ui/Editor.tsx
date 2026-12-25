@@ -1,9 +1,10 @@
 import { EditorView } from '@codemirror/view'
 import { EditorState } from '@codemirror/state'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { libraryOf, type Step } from '../game/runner'
 import { actions, currentRoom, useGame } from '../game/store'
 import { editorExtensions, setBreakpoints, setExecution, setHighlight, setPatched, showDiagnostics, type EditorBridge } from './editor-setup'
+import { isTouch, KeyBar } from './KeyBar'
 
 const NOTE_LENGTH = 34
 
@@ -21,6 +22,7 @@ function lineNote(source: string, step: Step): string {
 export function Editor() {
   const host = useRef<HTMLDivElement>(null)
   const viewRef = useRef<EditorView | null>(null)
+  const [typing, setTyping] = useState(false)
   const roomId = useGame((s) => currentRoom(s).id)
   const source = useGame((s) => s.source)
   const compilation = useGame((s) => s.compilation)
@@ -87,5 +89,10 @@ export function Editor() {
     }
   }, [run, step, status, source])
 
-  return <div className="editor" ref={host} />
+  return (
+    <>
+      <div className="editor" ref={host} onFocus={() => setTyping(isTouch())} onBlur={() => setTyping(false)} />
+      {typing && <KeyBar view={() => viewRef.current} />}
+    </>
+  )
 }

@@ -1,17 +1,15 @@
 import { programsOf } from '../game/save'
 import { actions, useGame, useTexts } from '../game/store'
 import { LOCALES, TEXTS } from '../i18n'
+import { RoomsButton } from './Rooms'
 
 export function Menu({ onShare }: { onShare: () => void }) {
   const t = useTexts()
-  const openAll = useGame((s) => s.openAll)
   const started = useGame((s) => Object.keys(s.solved).length > 0 || programsOf(s).length > 0)
   return (
     <div className="menu">
-      <button className="slab" aria-pressed={openAll} onClick={actions.openAll}>
-        <span className="when-wide">{openAll ? t.map.closeAll : t.map.openAll}</span>
-        <span className="when-narrow">{openAll ? t.map.closeShort : t.map.openShort}</span>
-      </button>
+      <HomeButton />
+      <RoomsButton />
       {started && (
         <button className="slab" onClick={onShare}>
           <span className="when-wide">{t.share.open}</span>
@@ -21,6 +19,15 @@ export function Menu({ onShare }: { onShare: () => void }) {
       <LanguageButton />
       <SoundButton />
     </div>
+  )
+}
+
+export function HomeButton() {
+  const { home } = useTexts().app
+  return (
+    <button className="slab icon" aria-label={home} title={home} onClick={() => actions.go({ kind: 'title' })}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11.5L12 4l8.5 7.5M6 10v10h12V10M10 20v-6h4v6" strokeLinejoin="round" /></svg>
+    </button>
   )
 }
 

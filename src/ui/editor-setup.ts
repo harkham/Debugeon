@@ -15,6 +15,7 @@ import { STANDARD } from '../lang/builtins'
 import { KEYWORDS, lex } from '../lang/lexer'
 import { fragments, type Diagnostic, type Span } from '../lang/source'
 import { showType } from '../lang/types'
+import { isTouch } from './KeyBar'
 
 /** Ce que l'éditeur doit savoir du jeu. */
 export interface EditorBridge {
@@ -272,6 +273,8 @@ export function editorExtensions(bridge: EditorBridge): Extension[] {
     ]),
     EditorState.tabSize.of(2),
     EditorView.lineWrapping,
+    // La rangée de signes ne doit pas cacher la ligne que l'on écrit.
+    EditorView.scrollMargins.of((view) => (view.hasFocus && isTouch() ? { bottom: 64 } : null)),
     // Une fonction : l'étiquette suit la langue, relue à chaque mise à jour.
     EditorView.contentAttributes.of(() => ({ 'aria-label': t.editor.label, spellcheck: 'false', autocapitalize: 'off', autocorrect: 'off' })),
     EditorView.updateListener.of((u) => { if (u.docChanged) bridge.onChange(u.state.doc.toString()) }),

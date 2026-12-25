@@ -1,9 +1,12 @@
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { ROOMS } from '../game/rooms'
 import { compileRoom, runVariant } from '../game/runner'
 import { actions, nextRoom, useGame, useTexts } from '../game/store'
 import { Code } from './Code'
+import { Import } from './Import'
 import { LanguageButton } from './Menu'
+import { RoomsButton } from './Rooms'
+import { SavedNote } from './SavedNote'
 import { useSceneRegion } from './stage-context'
 
 /** La salle de la ronde infinie : son programme fait une démonstration qui ne s'arrête jamais. */
@@ -12,6 +15,7 @@ export const TITLE_ROOM = ROOMS.findIndex((r) => r.id === 'endless')
 export function Title({ step }: { step: number }) {
   const t = useTexts()
   const region = useSceneRegion()
+  const [importing, setImporting] = useState(false)
   const solved = useGame((s) => s.solved)
   const openAll = useGame((s) => s.openAll)
   const started = Object.keys(solved).length > 0
@@ -35,7 +39,12 @@ export function Title({ step }: { step: number }) {
           ) : (
             <button className="slab primary" onClick={() => actions.go({ kind: 'map', floor: 0 })}>{t.title.start}</button>
           )}
+          {started && <RoomsButton />}
           <LanguageButton full />
+        </div>
+        <div className="title-save">
+          <SavedNote />
+          <button className="link" onClick={() => setImporting(true)}>{t.import.open}</button>
         </div>
       </div>
       <div className="title-scene" ref={region} />
@@ -44,6 +53,7 @@ export function Title({ step }: { step: number }) {
         <figcaption>{t.title.demo}</figcaption>
       </figure>
       <footer className="title-version">{t.title.version} {__VERSION__}{__COMMIT__ && ` (${__COMMIT__})`}</footer>
+      {importing && <Import onClose={() => setImporting(false)} />}
     </main>
   )
 }

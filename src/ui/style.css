@@ -88,6 +88,12 @@ ul, ol { list-style: none; padding: 0; }
 .title-version { grid-area: 2 / 1; z-index: 1; color: var(--ink-low); font-size: 0.86rem; }
 .title-code figcaption { padding: 0.7rem 1.2rem 0; color: var(--text-soft); font-size: 0.86rem; }
 
+/* ── Où est la partie ──────────────────────────────────── */
+.title-save { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 1rem; margin-top: 1.1rem; }
+.title-copy .saved-note { margin: 0; font-size: 1rem; }
+.map-screen .saved-note { position: absolute; right: clamp(1rem, 3vw, 2.5rem); top: calc(clamp(1rem, 3vw, 2.2rem) + 3.1rem); font-size: 0.9rem; pointer-events: none; }
+.saved-note.lost { max-width: 24rem; padding: 0.4rem 0.8rem 0.5rem; background: var(--bench); color: var(--text); border-left: 4px solid var(--bad); border-radius: 7px; }
+
 /* ── Code ──────────────────────────────────────────────── */
 code, .code, .cm-editor, .variables, .tokens, .bytecode, .tree b, .spells dt, .spells pre, .editor-header h2, .cm-tooltip-autocomplete ul {
   font-family: var(--sans); font-variation-settings: 'MONO' 1, 'CASL' 0.3, 'CRSV' 0;
@@ -130,16 +136,19 @@ code { font-weight: 600; }
 /* ── Salle ─────────────────────────────────────────────── */
 .room-screen { height: 100%; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(27rem, 38vw, 40rem); }
 .room-stage { grid-area: 1 / 1; position: relative; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); padding: 1.25rem 1.5rem 0; min-width: 0; }
-.scene-space { position: absolute; inset: 13rem 0.5rem 1.2rem; touch-action: none; cursor: grab; }
+.scene-space { position: absolute; inset: 14.8rem 0.5rem 1.2rem; touch-action: none; cursor: grab; }
 .scene-space:active { cursor: grabbing; }
 .room-header { display: flex; gap: 0.6rem; z-index: 1; justify-self: start; }
 .brief { max-width: 33rem; margin-top: 1rem; z-index: 1; justify-self: start; }
 .brief h1 { font-size: clamp(2.2rem, 3.4vw, 3.3rem); }
 .brief > p { margin: 0.55rem 0 0.6rem; }
+.brief > .place { margin: 0 0 0.3rem; font-weight: 650; }
 .brief .link { font-size: 0.95rem; }
 .hints li { padding: 0.45rem 0.9rem 0.5rem 0.8rem; background: var(--bench); color: var(--text); border-radius: 7px; border-left: 4px solid var(--lamp); margin-bottom: 0.45rem; font-size: 0.95rem; width: fit-content; max-width: 28rem; animation: appear 0.3s ease-out; }
 .brief .more { background: var(--bench); color: var(--text); padding: 0.25rem 0.8rem 0.35rem; border-radius: 7px; }
-.hint-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.45rem; }
+.brief > .lesson { display: grid; width: fit-content; max-width: 28rem; margin: 0 0 0.45rem; padding: 0.45rem 0.9rem 0.55rem 0.8rem; background: var(--bench); color: var(--text); border-left: 4px solid var(--good); border-radius: 7px; font-size: 0.95rem; animation: appear 0.3s ease-out; }
+.lesson strong { color: var(--good); }
+.hint-actions { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; margin-bottom: 0.45rem; }
 .trials { display: flex; gap: 0.4rem; margin-bottom: 0.7rem; }
 .trial { padding: 0.2rem 0.65rem 0.25rem; border: 1.5px solid color-mix(in oklab, var(--ink) 45%, transparent); border-radius: 6px; font-size: 0.92rem; }
 .trial[aria-pressed='true'] { background: var(--bench); color: var(--text); border-color: var(--bench); font-weight: 650; }
@@ -194,6 +203,13 @@ code { font-weight: 600; }
 .editor-header p.over { color: var(--bad); }
 .editor-header .link { font-size: 0.92rem; }
 .editor { min-height: 0; overflow: hidden; }
+/* Sa position suit le clavier du téléphone (KeyBar.tsx). */
+.key-bar { position: fixed; left: 0; right: 0; z-index: 4; translate: 0 -100%; display: flex; background: var(--bench-raised); color: var(--text); border-top: 1px solid var(--bench-line); touch-action: manipulation; }
+.key-bar > div { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
+.key-bar button { flex: 1 0 2.75rem; height: 2.9rem; font-size: 1.2rem; font-variation-settings: 'MONO' 1, 'CASL' 0; }
+.key-bar > button { flex: none; width: 3rem; border-right: 1px solid var(--bench-line); }
+.key-bar button:active { background: var(--lamp); color: var(--lamp-ink); }
+.key-bar svg { width: 1.4rem; height: 1.4rem; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .cm-editor { height: 100%; font-size: 0.98rem; }
 .cm-editor.cm-focused { outline: none; }
 .cm-editor .cm-scroller { font-family: inherit; line-height: 1.62; }
@@ -348,6 +364,18 @@ code { font-weight: 600; }
 .copy-failed:empty { display: none; }
 .small-sheet[open] { width: min(34rem, 94vw); grid-template-columns: 1fr; }
 
+/* ── Liste des salles ──────────────────────────────────── */
+.rooms-sheet[open] { width: min(56rem, 94vw); }
+.room-floors { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr)); gap: 1.4rem 2rem; margin-block: 0.4rem; }
+.room-floors p { color: var(--text-soft); font-size: 0.93rem; }
+.room-list { display: grid; gap: 0.35rem; margin-top: 0.5rem; }
+.room-list button { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 0.8rem; width: 100%; min-height: 2.6rem; padding: 0.5rem 0.8rem 0.55rem; text-align: left; border-radius: 7px; background: var(--bench-raised); border: 1.5px solid transparent; }
+.room-list strong { font-weight: 600; }
+.room-list span { color: var(--lamp); font-size: 0.88rem; }
+.room-list button:hover:not(:disabled) { background: var(--bench-line); }
+.room-list button[aria-current] { border-color: var(--lamp); }
+.room-list button:disabled { opacity: 0.5; }
+
 @keyframes appear { from { opacity: 0; translate: 0 6px; } }
 @keyframes bump { 40% { scale: 1.3; color: var(--lamp); } }
 @keyframes lift { from { opacity: 0; translate: 0 3rem; scale: 0.94; } }
@@ -379,6 +407,8 @@ code { font-weight: 600; }
   .menu .slab { font-size: 0.9rem; padding-inline: 0.6rem; }
   .depth { top: 1rem; right: 0.6rem; translate: none; gap: 0; }
   .depth button { padding: 0.85rem 0.7rem; }
+  /* Peu de place sur la carte : l'accueil et la liste des salles le disent. */
+  .map-screen .saved-note { display: none; }
   .map-screen { touch-action: none; }
   .depth button > span:first-child { display: none; }
   .room-screen { height: auto; min-height: 100%; grid-template: auto auto / minmax(0, 1fr); }
@@ -389,7 +419,7 @@ code { font-weight: 600; }
   .counters { gap: 0.2rem 1rem; padding: 0.25rem 0.7rem 0.35rem; font-size: 0.9rem; }
   .counters dd { font-size: 1.5rem; }
   .verdict { scroll-margin-bottom: 5.5rem; }
-  .scene-space { inset: 13rem 0 1.5rem; touch-action: pan-y; }
+  .scene-space { inset: 14.8rem 0 1.5rem; touch-action: pan-y; }
   .transport { position: fixed; inset: auto 0 0; z-index: 3; flex-wrap: nowrap; padding: 0.7rem 1rem calc(0.6rem + env(safe-area-inset-bottom)); background: var(--bench); border-top: 1px solid var(--bench-line); }
   .timeline { order: 0; flex: 1; }
   .editor-header h2 { display: none; }
@@ -404,6 +434,13 @@ code { font-weight: 600; }
   .qr-label { width: min(100%, 16rem); }
   .spells dl > div { grid-template-columns: 1fr; gap: 0; }
 }
+/* Téléphone à la verticale : la scène commence sous le texte, quelle que soit sa longueur. */
+@media (max-width: 900px) and (orientation: portrait), (max-width: 900px) and (min-height: 561px) {
+  .room-stage { grid-template-rows: auto auto minmax(13rem, 1fr) auto; }
+  /* La scène et le compte rendu se superposent : sans colonne imposée, la grille en créerait une seconde. */
+  .room-stage > * { grid-column: 1; }
+  .scene-space { position: relative; inset: 0; grid-area: 3 / 1 / 5 / 2; margin-inline: -1rem; }
+}
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
 }
@@ -415,6 +452,8 @@ code { font-weight: 600; }
   .title-screen { grid-template: minmax(calc(100dvh - 2.5rem), auto) auto auto / repeat(2, minmax(0, 1fr)); gap: 0 1rem; }
   .title-copy h1 { font-size: clamp(3rem, 10vw, 6rem); }
   .title-copy p { margin: 0.8rem 0 1rem; font-size: 1rem; }
+  /* Le texte descend jusqu'au bas du ciel, qui est sombre. */
+  .title-save { color: var(--ink-low); }
   .title-scene { grid-area: 1 / 2; margin: -1rem -1rem 0 0; }
   .title-code { grid-area: 2 / 1 / 3 / 3; }
   .title-version { grid-area: 3 / 1; }

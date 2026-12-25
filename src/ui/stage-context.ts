@@ -18,6 +18,8 @@ export function useSceneRegion(): RefObject<HTMLDivElement | null> {
     update()
     const observer = new ResizeObserver(update)
     observer.observe(element)
+    // La zone peut aussi se déplacer sans changer de taille, quand le texte du dessus s'allonge.
+    if (element.parentElement) for (const sibling of element.parentElement.children) observer.observe(sibling)
     addEventListener('resize', update)
     addEventListener('scroll', update, { capture: true, passive: true })
     return () => {

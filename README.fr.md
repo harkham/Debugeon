@@ -30,7 +30,7 @@ pnpm test       # langage, salles, lecteur et traductions
 pnpm build      # version statique dans dist/
 ```
 
-Il faut un navigateur récent avec WebGL 2. La progression est gardée dans le navigateur. Pour l'emporter sur un autre appareil, « Sauvegarder ma partie », sur la carte, donne un lien et un QR code : ni compte, ni serveur.
+Il faut un navigateur récent avec WebGL 2. La progression est gardée dans le navigateur. Pour l'emporter sur un autre appareil, « Sauvegarder ma partie », sur la carte, donne un lien et un QR code : ni compte, ni serveur. Ouvre-le là-bas, ou colle-le dans « J'ai déjà une partie », sur l'accueil.
 
 ## Le jeu
 
