@@ -117,6 +117,8 @@ function Brief({ index }: { index: number }) {
   const list = useRef<HTMLOListElement>(null)
   // Les indices recouvrent une partie de la scène : on peut les replier sans les perdre.
   const [open, setOpen] = useState(true)
+  const solved = useGame((s) => s.solved[room.id])
+  const [lesson, setLesson] = useState(false)
   const ask = () => {
     setOpen(true)
     actions.hint()
@@ -140,8 +142,15 @@ function Brief({ index }: { index: number }) {
       )}
       <div className="hint-actions">
         {hints > 0 && <button className="link more" onClick={() => setOpen(!open)}>{open ? t.room.hideHints : t.room.showHints(hints)}</button>}
-        {hints < 3 && <button className={`link ${hints > 0 ? 'more' : ''}`} onClick={ask}>{hints === 0 ? t.room.hint : t.room.nextHint}</button>}
+        {hints < 3 && <button className={`link ${hints > 0 || solved ? 'more' : ''}`} onClick={ask}>{hints === 0 ? t.room.hint : t.room.nextHint}</button>}
+        {solved && <button className="link more" aria-expanded={lesson} onClick={() => setLesson(!lesson)}>{lesson ? t.room.hideLesson : t.room.lesson}</button>}
       </div>
+      {solved && lesson && (
+        <p className="lesson">
+          <strong>{t.lessons[room.id].error}</strong>
+          <span>{t.lessons[room.id].spot}</span>
+        </p>
+      )}
       <ol className="hints" aria-live="polite" ref={list}>
         {open && all.slice(0, hints).map((hint, i) => <li key={i}><Prose>{hint}</Prose></li>)}
       </ol>

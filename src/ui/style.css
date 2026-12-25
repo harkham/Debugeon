@@ -146,7 +146,9 @@ code { font-weight: 600; }
 .brief .link { font-size: 0.95rem; }
 .hints li { padding: 0.45rem 0.9rem 0.5rem 0.8rem; background: var(--bench); color: var(--text); border-radius: 7px; border-left: 4px solid var(--lamp); margin-bottom: 0.45rem; font-size: 0.95rem; width: fit-content; max-width: 28rem; animation: appear 0.3s ease-out; }
 .brief .more { background: var(--bench); color: var(--text); padding: 0.25rem 0.8rem 0.35rem; border-radius: 7px; }
-.hint-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.45rem; }
+.brief > .lesson { display: grid; width: fit-content; max-width: 28rem; margin: 0 0 0.45rem; padding: 0.45rem 0.9rem 0.55rem 0.8rem; background: var(--bench); color: var(--text); border-left: 4px solid var(--good); border-radius: 7px; font-size: 0.95rem; animation: appear 0.3s ease-out; }
+.lesson strong { color: var(--good); }
+.hint-actions { display: flex; flex-wrap: wrap; gap: 0.4rem 0.9rem; margin-bottom: 0.45rem; }
 .trials { display: flex; gap: 0.4rem; margin-bottom: 0.7rem; }
 .trial { padding: 0.2rem 0.65rem 0.25rem; border: 1.5px solid color-mix(in oklab, var(--ink) 45%, transparent); border-radius: 6px; font-size: 0.92rem; }
 .trial[aria-pressed='true'] { background: var(--bench); color: var(--text); border-color: var(--bench); font-weight: 650; }
@@ -201,6 +203,13 @@ code { font-weight: 600; }
 .editor-header p.over { color: var(--bad); }
 .editor-header .link { font-size: 0.92rem; }
 .editor { min-height: 0; overflow: hidden; }
+/* Sa position suit le clavier du téléphone (KeyBar.tsx). */
+.key-bar { position: fixed; left: 0; right: 0; z-index: 4; translate: 0 -100%; display: flex; background: var(--bench-raised); color: var(--text); border-top: 1px solid var(--bench-line); touch-action: manipulation; }
+.key-bar > div { flex: 1; min-width: 0; display: flex; overflow-x: auto; scrollbar-width: none; }
+.key-bar button { flex: 1 0 2.75rem; height: 2.9rem; font-size: 1.2rem; font-variation-settings: 'MONO' 1, 'CASL' 0; }
+.key-bar > button { flex: none; width: 3rem; border-right: 1px solid var(--bench-line); }
+.key-bar button:active { background: var(--lamp); color: var(--lamp-ink); }
+.key-bar svg { width: 1.4rem; height: 1.4rem; vertical-align: middle; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .cm-editor { height: 100%; font-size: 0.98rem; }
 .cm-editor.cm-focused { outline: none; }
 .cm-editor .cm-scroller { font-family: inherit; line-height: 1.62; }
@@ -424,6 +433,13 @@ code { font-weight: 600; }
   .sheet-copy { padding: 1.4rem; }
   .qr-label { width: min(100%, 16rem); }
   .spells dl > div { grid-template-columns: 1fr; gap: 0; }
+}
+/* Téléphone à la verticale : la scène commence sous le texte, quelle que soit sa longueur. */
+@media (max-width: 900px) and (orientation: portrait), (max-width: 900px) and (min-height: 561px) {
+  .room-stage { grid-template-rows: auto auto minmax(13rem, 1fr) auto; }
+  /* La scène et le compte rendu se superposent : sans colonne imposée, la grille en créerait une seconde. */
+  .room-stage > * { grid-column: 1; }
+  .scene-space { position: relative; inset: 0; grid-area: 3 / 1 / 5 / 2; margin-inline: -1rem; }
 }
 @media (prefers-reduced-motion: no-preference) {
   html { scroll-behavior: smooth; }
