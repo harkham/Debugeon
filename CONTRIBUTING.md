@@ -1,36 +1,53 @@
 # Contribuer
 
+Il faut Node 22.18 ou plus récent, et [pnpm](https://pnpm.io).
+
+```sh
+pnpm install    # installe aussi le hook qui contrôle les messages de commit
+pnpm dev        # le jeu, sur http://localhost:5173
+pnpm test       # langage, salles, lecteur et traductions
+pnpm build      # types, puis version statique dans dist/
+```
+
 ## Messages de commit
 
-Les messages suivent [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/). Ils décident du prochain numéro et remplissent le changelog.
+Le prochain numéro de version se calcule à partir des messages de commit. Ils suivent donc [Conventional Commits](https://www.conventionalcommits.org/fr/v1.0.0/) :
 
-| Message | Avant la 1.0 | Ensuite |
+```
+type(portée): ce qui change, en minuscules
+```
+
+| Message | Après 0.4.2 | Après 1.4.2 |
 | --- | --- | --- |
-| `fix: corrige la porte du troisième étage` | 0.2.0 → 0.2.1 | 1.4.2 → 1.4.3 |
-| `feat(parser): accepte les listes vides` | 0.2.0 → 0.3.0 | 1.4.2 → 1.5.0 |
-| `feat!: renomme le mot-clé let en var` | 0.2.0 → 0.3.0 | 1.4.2 → 2.0.0 |
+| `fix: corrige la porte du troisième étage` | 0.4.3 | 1.4.3 |
+| `perf(scene): dessine moins d'ombres` | 0.4.3 | 1.4.3 |
+| `feat(parser): accepte les listes vides` | 0.5.0 | 1.5.0 |
+| `feat!: renomme le mot-clé let en var` | 0.5.0 | 2.0.0 |
+| `docs:` `test:` `refactor:` `build:` `ci:` `chore:` | aucune version | aucune version |
 
-- `perf` et `revert` comptent comme un correctif. `docs`, `style`, `refactor`, `test`, `build`, `ci` et `chore` ne sortent pas de version à eux seuls.
-- Un changement cassant peut aussi s'annoncer à la fin du message, sur sa propre ligne : `BREAKING CHANGE: ce qui change`.
-- `git revert` écrit `Revert "…"`. Remplace-le par `revert: …`.
+Une ligne qui commence par `BREAKING CHANGE:` à la fin du message a le même effet que le point d'exclamation. Avant la 1.0.0, un changement cassant n'augmente que le numéro du milieu.
 
-Un hook Git refuse les messages mal formés. `pnpm install` l'active dans un clone neuf, `pnpm run prepare` dans un dépôt déjà installé. La CI refait le contrôle sur le titre et les commits de chaque PR, et y lance les tests.
-
-La PR de version, elle, ne les déclenche pas : GitHub n'enchaîne pas les workflows. Les tests repassent donc avant chaque mise en ligne.
+Un hook Git refuse les autres messages. Sur une PR, la CI contrôle chaque commit, et aussi le titre : « Squash and merge » en fait le message du commit.
 
 ## Sortir une version
 
-Le numéro vit dans `package.json`. release-please s'en occupe, ainsi que de `CHANGELOG.md` et des tags : rien ne se modifie à la main.
+Personne ne modifie un numéro ni ne crée un tag à la main. [release-please](https://github.com/googleapis/release-please) s'en charge.
 
-1. Fusionne tes PR dans `main` en « Squash and merge ».
-2. release-please ouvre une PR « chore(main): release X.Y.Z », ou met à jour celle qui existe déjà.
-3. Relis-la. Elle peut attendre, elle suivra `main`.
-4. Fusionne-la quand tu veux publier : le tag `vX.Y.Z` et la release GitHub sont créés, puis les tests passent et <https://harkham.github.io/Debugeon/> se met à jour.
+1. Les changements arrivent sur `main`, et les tests passent.
+2. S'ils réussissent, une PR « chore(main): release 0.11.0 » s'ouvre, ou se met à jour. Elle contient le nouveau numéro dans `package.json` et la nouvelle section de `CHANGELOG.md`.
+3. Elle peut attendre. Chaque changement qui arrive sur `main` s'y ajoute.
+4. La fusionner, c'est décider de publier. Les tests repassent, puis le tag `v0.11.0` et la release GitHub sont créés, et <https://harkham.github.io/Debugeon/> se met à jour.
 
-Si la mise en ligne échoue, relance-la depuis l'onglet Actions avec « Re-run failed jobs ». La version, elle, est déjà sortie.
+Le numéro n'est écrit que dans `package.json`. Le build l'y lit et l'affiche en bas de l'écran titre, avec le début du commit.
 
-Le passage en 1.0.0 n'est jamais automatique. Pour le demander, termine un message de commit par la ligne `Release-As: 1.0.0`.
+Pour choisir la prochaine version, ajoute `Release-As: 0.11.0` dans le corps d'un commit.
 
-Le jour où le projet reçoit un formateur ou un linter, exclus-en `CHANGELOG.md` et `.release-please-manifest.json`. release-please les écrit à sa façon : le contrôle échouerait sur la PR de version, puis sur `main`.
+Sur la PR de version, les contrôles attendent un clic sur « Approve workflows to run », car c'est un workflow qui l'a ouverte. Ils sont facultatifs : les mêmes passent sur `main` après la fusion, avant toute publication.
 
-Le numéro et le commit du build s'affichent en bas de l'écran titre. Un `+` après le commit signale des modifications non commitées.
+## Réglages GitHub, une fois pour toutes
+
+- **Settings > Actions > General > Workflow permissions** : coche « Allow GitHub Actions to create and approve pull requests ». Sans cela, l'étape 2 échoue.
+- Pour mettre chaque version en ligne avec GitHub Pages :
+  - **Settings > Pages > Source** : choisis « GitHub Actions » ;
+  - **Settings > Secrets and variables > Actions > Variables** : ajoute `DEPLOY_PAGES` avec la valeur `true`. Sans elle, rien n'est mis en ligne.
+  - Pour publier `main` entre deux versions, lance le workflow « Version » à la main depuis l'onglet Actions.

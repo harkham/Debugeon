@@ -1,61 +1,74 @@
 name: Version
 
-# À chaque push sur main, release-please tient à jour une PR de version.
-# La fusionner crée le tag vX.Y.Z, la release GitHub, et met le jeu en ligne.
+# À chaque push sur main, les contrôles passent, puis release-please tient à jour une PR de version.
+# La fusionner crée le tag et la release GitHub, puis met le jeu en ligne.
 on:
   push:
     branches: [main]
+  # Remet le code actuel en ligne, sans nouvelle version.
+  workflow_dispatch:
 
 permissions: {}
 
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
-  release-please:
+  checks:
+    name: Contrôles
+    uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+
+  release:
+    name: Préparer ou publier la version
+    needs: checks
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
     permissions:
       contents: write
       issues: write
       pull-requests: write
     outputs:
-      release_created: ${{ steps.release.outputs.release_created }}
+      created: ${{ steps.release.outputs.release_created }}
+      tag: ${{ steps.release.outputs.tag_name }}
     steps:
       - uses: googleapis/release-please-action@v5
         id: release
 
-  # Un tag créé avec GITHUB_TOKEN ne déclenche aucun autre workflow : la mise en ligne
-  # reste donc dans ce fichier, et ne part que si une version vient de sortir.
-  build:
-    name: Construire le jeu
-    needs: release-please
-    if: needs.release-please.outputs.release_created == 'true'
+  # Inactif tant que la variable DEPLOY_PAGES du dépôt ne vaut pas « true ».
+  # Dans ce fichier et non dans le sien : un tag créé avec le jeton par défaut
+  # ne déclenche aucun autre workflow.
+  deploy:
+    name: Mettre en ligne
+    needs: [checks, release]
+    if: >-
+      ${{
+        !cancelled() && vars.DEPLOY_PAGES == 'true' && needs.checks.result == 'success' &&
+        (needs.release.outputs.created == 'true' || github.event_name == 'workflow_dispatch')
+      }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    steps:
-      - uses: actions/checkout@v7
-        with:
-          persist-credentials: false
-
-      - uses: pnpm/setup@fa36a5ef7dcdefc3a7cb25655c122e00cf6e636e # v3.1.2
-        with:
-          runtime: node@24
-          require-lockfile: true
-
-      - run: pnpm test
-      - run: pnpm build
-      - uses: actions/upload-pages-artifact@v5
-        with:
-          path: dist
-
-  deploy:
-    name: Mettre en ligne
-    needs: build
-    runs-on: ubuntu-latest
-    permissions:
       pages: write
       id-token: write
     environment:
       name: github-pages
-      url: ${{ steps.pages.outputs.page_url }}
+      url: ${{ steps.deployment.outputs.page_url }}
     steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ needs.release.outputs.tag || github.ref }}
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
       - uses: actions/deploy-pages@v5
-        id: pages
+        id: deployment
