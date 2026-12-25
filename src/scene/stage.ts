@@ -219,10 +219,6 @@ export class Stage {
     return this.project(this.rooms[index].golem.root.position.clone().add(this.rooms[index].root.position).add(new Vector3(0, 1.15, 0)))
   }
 
-  beetleScreen(index: number): { x: number; y: number } {
-    return this.project(this.rooms[index].beetle.root.position.clone().add(this.rooms[index].root.position))
-  }
-
   dispose() {
     cancelAnimationFrame(this.frame)
     this.rooms.forEach((room) => room.dispose())
@@ -289,7 +285,7 @@ export class Stage {
       const distance = Math.abs(room.root.position.y - this.eye.target.y)
       room.root.visible = i === active || (distance < floorGap * 0.9 && !arrived)
       if (!room.root.visible) return
-      room.update(i === active && pose ? pose : { from: room.rest, to: room.rest, event: null, t: 1, mood: 'calm', capture: 0 }, now + i * 1.7)
+      room.update(i === active && pose ? pose : { from: room.rest, to: room.rest, event: null, t: 1, mood: 'calm' }, now + i * 1.7)
     })
 
     this.eye.lamp = damp(this.eye.lamp, active === -1 ? 0 : 1, 3, dt)

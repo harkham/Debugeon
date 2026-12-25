@@ -1,15 +1,12 @@
 import { describe, expect, it } from 'vitest'
-import { qualityOf, type Capture } from '../src/game/captures'
-import { parOf, ROOMS } from '../src/game/rooms'
+import { ROOMS } from '../src/game/rooms'
 import { decode, encode, merge, programsOf, type Progress } from '../src/game/save'
 
-const NONE: Progress = { captures: {}, sources: {}, openAll: false }
-const caught = (index: number, patch: number): Record<string, Capture> => ({
-  [ROOMS[index].id]: { patch, cycles: 40, quality: qualityOf(patch, parOf(ROOMS[index])) },
-})
+const NONE: Progress = { solved: {}, sources: {}, openAll: false }
+const solved = (index: number): Record<string, true> => ({ [ROOMS[index].id]: true })
 const wrote = (index: number, source: string) => ({ [ROOMS[index].id]: source })
 const complete: Progress = {
-  captures: Object.assign({}, ...ROOMS.map((room, i) => caught(i, parOf(room)))),
+  solved: Object.assign({}, ...ROOMS.map((_, i) => solved(i))),
   sources: Object.fromEntries(ROOMS.map((room) => [room.id, room.fixed])),
   openAll: false,
 }
@@ -44,7 +41,7 @@ describe('écrire et relire une partie', () => {
     const progress = { ...NONE, openAll: true, sources: wrote(3, ROOMS[3].broken) }
     expect(await trip(progress)).toEqual({ ...NONE, openAll: true })
   })
-  it('garde les bugs quand les programmes sont trop longs', async () => {
+  it('garde les salles résolues quand les programmes sont trop longs', async () => {
     const noise = Array.from({ length: 900 }, (_, i) => `# ${(i * 7919 ** 2) % 1000003}`).join('\n')
     const heavy = { ...complete, sources: wrote(0, noise) }
     const { code, complete: whole } = await encode(heavy, 800)
@@ -53,6 +50,11 @@ describe('écrire et relire une partie', () => {
     expect(await decode(code)).toEqual({ ...complete, sources: {} })
     expect((await encode({ ...heavy, sources: wrote(0, 'x'.repeat(300_000)) }, 8000)).complete).toBe(false)
   })
+})
+
+it('lit les liens d’avant, qui notaient les retouches et les instructions', async () => {
+  const { id } = ROOMS[0]
+  expect(await decode(await forge(JSON.stringify([0, { [id]: [[30, 40], 0] }])))).toEqual({ ...NONE, solved: solved(0) })
 })
 
 describe('liens abîmés ou piégés', () => {
@@ -90,17 +92,12 @@ describe('réunir deux parties', () => {
     expect(merge(NONE, complete)).toEqual({ progress: complete, changed: true, replaced: [] })
   })
   it('n’enlève jamais rien, dans un sens comme dans l’autre', () => {
-    const mine: Progress = { captures: caught(0, 1), sources: wrote(1, '# essai\n'), openAll: true }
-    const theirs: Progress = { captures: caught(2, 9), sources: wrote(4, '# autre\n'), openAll: false }
+    const mine: Progress = { solved: solved(0), sources: wrote(1, '# essai\n'), openAll: true }
+    const theirs: Progress = { solved: solved(2), sources: wrote(4, '# autre\n'), openAll: false }
     const { progress } = merge(mine, theirs)
-    expect(progress).toEqual({ captures: { ...mine.captures, ...theirs.captures }, sources: { ...mine.sources, ...theirs.sources }, openAll: true })
+    expect(progress).toEqual({ solved: { ...mine.solved, ...theirs.solved }, sources: { ...mine.sources, ...theirs.sources }, openAll: true })
     expect(merge(theirs, mine).progress).toEqual(progress)
     expect(merge(progress, theirs).changed).toBe(false)
-  })
-  it('garde le meilleur spécimen', () => {
-    const [good, bad] = [{ ...NONE, captures: caught(0, 1) }, { ...NONE, captures: caught(0, 30) }]
-    expect(merge(good, bad)).toEqual({ progress: good, changed: false, replaced: [] })
-    expect(merge(bad, good)).toEqual({ progress: good, changed: true, replaced: [] })
   })
   it('ne remplace un programme que par un meilleur, et le dit', () => {
     const { id, fixed, broken } = ROOMS[0]

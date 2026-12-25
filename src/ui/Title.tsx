@@ -6,16 +6,16 @@ import { Code } from './Code'
 import { LanguageButton } from './Menu'
 import { useSceneRegion } from './stage-context'
 
-/** La salle de la ronde infinie : son bug fait une démonstration qui ne s'arrête jamais. */
+/** La salle de la ronde infinie : son programme fait une démonstration qui ne s'arrête jamais. */
 export const TITLE_ROOM = ROOMS.findIndex((r) => r.id === 'endless')
 
 export function Title({ step }: { step: number }) {
   const t = useTexts()
   const region = useSceneRegion()
-  const captures = useGame((s) => s.captures)
+  const solved = useGame((s) => s.solved)
   const openAll = useGame((s) => s.openAll)
-  const started = Object.keys(captures).length > 0
-  const next = nextRoom({ captures, openAll })
+  const started = Object.keys(solved).length > 0
+  const next = nextRoom({ solved, openAll })
   const room = ROOMS[TITLE_ROOM]
   const steps = useMemo(() => runVariant(room, compileRoom(room, room.broken), 0).steps, [room])
 
@@ -31,7 +31,7 @@ export function Title({ step }: { step: number }) {
               <button className="slab" onClick={() => actions.go({ kind: 'map', floor: ROOMS[next].floor })}>{t.title.map}</button>
             </>
           ) : started ? (
-            <button className="slab primary" onClick={() => actions.go({ kind: 'collection' })}>{t.title.collection}</button>
+            <button className="slab primary" onClick={() => actions.go({ kind: 'map', floor: 0 })}>{t.title.map}</button>
           ) : (
             <button className="slab primary" onClick={() => actions.go({ kind: 'map', floor: 0 })}>{t.title.start}</button>
           )}

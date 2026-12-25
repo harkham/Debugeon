@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { patchBetween } from '../src/game/patch'
-import { parOf, ROOMS } from '../src/game/rooms'
+import { limitOf, ROOMS } from '../src/game/rooms'
 import { compileRoom, runAll } from '../src/game/runner'
 import { distance, parseLayout } from '../src/game/world'
 
@@ -15,7 +15,7 @@ describe.each(ROOMS.map((room) => [room.id, room] as const))('salle %s', (_, roo
   it('le programme livré échoue à au moins une épreuve', () => {
     const runs = runAll(room, broken)
     expect(runs.some((r) => !r.verdict.ok)).toBe(true)
-    console.log(room.id, 'par', parOf(room), runs.map((r) => (r.verdict.ok ? 'ok' : `${r.verdict.title} ${r.verdict.detail ?? ''}`) + ` (${r.steps.length} pas)`))
+    console.log(room.id, 'limite', limitOf(room), runs.map((r) => (r.verdict.ok ? 'ok' : `${r.verdict.title} ${r.verdict.detail ?? ''}`) + ` (${r.steps.length} pas)`))
   })
   it('la réparation de référence réussit toutes les épreuves', () => {
     for (const run of runAll(room, fixed)) expect(run.verdict).toEqual({ ok: true })
@@ -64,6 +64,32 @@ describe('retouches', () => {
     expect([...patch.lines]).toEqual([2])
   })
   it('déplacer une accolade coûte deux retouches', () => {
-    expect(parOf(ROOMS.find((r) => r.id === 'misplaced')!)).toBe(2)
+    expect(limitOf(ROOMS.find((r) => r.id === 'misplaced')!)).toBe(2)
+  })
+  it('`x = x + 1` pèse autant que `x += 1`', () => {
+    expect(patchBetween('turns = turns + 1', 'turns += 1').size).toBe(0)
+    expect(patchBetween('low = middle', 'low = middle + 1').size).toBe(2)
+    expect(patchBetween('a = b + 1', 'a += 1').size).toBeGreaterThan(0)
+  })
+})
+
+/** Des réparations aussi propres que celle de référence, écrites autrement : la limite ne doit pas les refuser. */
+describe('autres bonnes réparations', () => {
+  it.each<[string, string, string]>([
+    ['endless', 'turn(right)', 'turn(right)\n    turns = turns + 1'],
+    ['endless', 'turn(right)', 'turns += 1\n    turn(right)'],
+    ['shadowed', 'let total = total + 1', 'total += 1'],
+    ['greedy', 'if wall(ahead) {', 'if wall(ahead) and wall(left) {'],
+    ['greedy', 'if wall(ahead) {', 'if not wall(right) and wall(ahead) {'],
+    ['zero', 'best = 0', 'best = -99'],
+    ['overflow', 'n - pass {', 'n - 1 - pass {'],
+    ['overflow', 'pass in 0..n', 'pass in 1..n'],
+    ['bisect', 'low = middle\n', 'low = 1 + middle\n'],
+  ])('%s : %j → %j', (id, from, to) => {
+    const room = ROOMS.find((r) => r.id === id)!
+    const source = room.broken.replace(from, to)
+    expect(source).not.toBe(room.broken)
+    for (const run of runAll(room, compileRoom(room, source))) expect(run.verdict).toEqual({ ok: true })
+    expect(patchBetween(room.broken, source).size).toBeLessThanOrEqual(limitOf(room))
   })
 })

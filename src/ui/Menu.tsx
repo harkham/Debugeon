@@ -1,4 +1,3 @@
-import { ROOMS } from '../game/rooms'
 import { programsOf } from '../game/save'
 import { actions, useGame, useTexts } from '../game/store'
 import { LOCALES, TEXTS } from '../i18n'
@@ -6,18 +5,9 @@ import { LOCALES, TEXTS } from '../i18n'
 export function Menu({ onShare }: { onShare: () => void }) {
   const t = useTexts()
   const openAll = useGame((s) => s.openAll)
-  const count = useGame((s) => Object.keys(s.captures).length)
-  const started = useGame((s) => count > 0 || programsOf(s).length > 0)
+  const started = useGame((s) => Object.keys(s.solved).length > 0 || programsOf(s).length > 0)
   return (
     <div className="menu">
-      <button className="slab" onClick={() => actions.go({ kind: 'collection' })}>
-        <span className="when-wide">{t.map.collection}</span>
-        <svg className="when-narrow bug-icon" viewBox="0 0 24 24" role="img" aria-label={t.map.collection}>
-          <path d="M12 8c3.4 0 5 2.6 5 6s-2 6.5-5 6.5S7 17.4 7 14s1.6-6 5-6zM9.3 7a2.7 2.7 0 0 1 5.4 0z" fill="currentColor" />
-          <path d="M7.5 11L4 8.5M7 14.5H3M8 18l-3.5 2.5M16.5 11L20 8.5M17 14.5h4M16 18l3.5 2.5" />
-        </svg>
-        {' '}<b>{count}/{ROOMS.length}</b>
-      </button>
       <button className="slab" aria-pressed={openAll} onClick={actions.openAll}>
         <span className="when-wide">{openAll ? t.map.closeAll : t.map.openAll}</span>
         <span className="when-narrow">{openAll ? t.map.closeShort : t.map.openShort}</span>

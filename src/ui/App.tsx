@@ -4,7 +4,6 @@ import { ROOMS } from '../game/rooms'
 import { compileRoom, runVariant } from '../game/runner'
 import { currentRoom, player, useGame, useTexts } from '../game/store'
 import { Stage } from '../scene/stage'
-import { Collection } from './Collection'
 import { MapScreen } from './MapScreen'
 import { Restore } from './Restore'
 import { TITLE_ROOM, Title } from './Title'
@@ -101,7 +100,6 @@ export function App() {
       {screen.kind === 'save' && <Restore key={screen.code} code={screen.code} />}
       {screen.kind === 'map' && <MapScreen floor={screen.floor} />}
       {screen.kind === 'room' && <Suspense><RoomScreen key={roomId} index={screen.index} /></Suspense>}
-      {screen.kind === 'collection' && <Collection />}
     </StageContext>
   )
 }

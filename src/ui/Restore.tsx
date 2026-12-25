@@ -1,19 +1,17 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { ROOMS } from '../game/rooms'
 import { decode, merge, programsOf, type Progress } from '../game/save'
 import { actions, useGame, useTexts } from '../game/store'
-import { Silhouette, Specimen } from './Specimen'
 
 /** Une partie arrive par un lien. Rien n'est ajouté sans accord : le lien peut venir de quelqu'un d'autre. */
 export function Restore({ code }: { code: string }) {
   const t = useTexts()
   const dialog = useRef<HTMLDialogElement>(null)
-  const captures = useGame((s) => s.captures)
+  const solved = useGame((s) => s.solved)
   const sources = useGame((s) => s.sources)
   const openAll = useGame((s) => s.openAll)
   /** `null` : le lien est illisible. */
   const [received, setReceived] = useState<Progress | null>()
-  const merged = useMemo(() => received && merge({ captures, sources, openAll }, received), [received, captures, sources, openAll])
+  const merged = useMemo(() => received && merge({ solved, sources, openAll }, received), [received, solved, sources, openAll])
 
   useEffect(() => {
     let cancelled = false
@@ -39,21 +37,13 @@ export function Restore({ code }: { code: string }) {
       </dialog>
     )
   }
-  const empty = !Object.keys(captures).length && !programsOf({ sources }).length
-  const [bugs, programs] = [Object.keys(received.captures).length, programsOf(received).length]
+  const empty = !Object.keys(solved).length && !programsOf({ sources }).length
+  const [rooms, programs] = [Object.keys(received.solved).length, programsOf(received).length]
   return (
-    <dialog ref={dialog} className="sheet" onClose={leave} aria-labelledby="restore-title">
-      <div className="tray">
-        <div className="arrivals" aria-hidden="true">
-          {ROOMS.map(({ id }) => {
-            const capture = received.captures[id]
-            return <div key={id}>{capture ? <Specimen id={id} quality={capture.quality} /> : <Silhouette id={id} />}</div>
-          })}
-        </div>
-      </div>
+    <dialog ref={dialog} className="sheet small-sheet" onClose={leave} aria-labelledby="restore-title">
       <div className="sheet-copy">
         <h2 id="restore-title">{merged.changed ? t.restore.title : t.restore.nothingNew}</h2>
-        {bugs + programs > 0 && <p className="contents">{t.share.contents(bugs, programs)}</p>}
+        {rooms + programs > 0 && <p className="contents">{t.share.contents(rooms, programs)}</p>}
         {!merged.changed ? <p>{t.restore.already}</p> : !empty && <p>{t.restore.joins}</p>}
         {merged.replaced.length > 0 && <p>{t.restore.replaces(merged.replaced.map((id) => t.rooms[id].title).join(', '))}</p>}
         <div className="actions">

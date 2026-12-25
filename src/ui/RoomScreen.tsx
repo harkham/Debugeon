@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SPEEDS } from '../game/player'
-import { parOf, ROOMS } from '../game/rooms'
+import { limitOf, ROOMS } from '../game/rooms'
 import { actions, useGame, useTexts } from '../game/store'
 import type { WorldEvent } from '../game/world'
 import { Editor } from './Editor'
@@ -83,9 +83,9 @@ export function RoomScreen({ index }: { index: number }) {
         {speech !== null && <div className="speech" ref={bubble}><span>{speech}</span></div>}
         <Report />
       </div>
-      <Transport />
       <div className="workbench">
         <EditorHeader index={index} />
+        <Transport />
         <Editor />
         <Problems />
         <Inspector onExpand={setWide} />
@@ -103,8 +103,14 @@ function Brief({ index }: { index: number }) {
   const variant = useGame((s) => s.variant)
   const seen = useGame((s) => s.seen)
   const list = useRef<HTMLOListElement>(null)
+  // Les indices recouvrent une partie de la scène : on peut les replier sans les perdre.
+  const [open, setOpen] = useState(true)
+  const ask = () => {
+    setOpen(true)
+    actions.hint()
+  }
   // Sur téléphone, les indices défilent un par un : on amène le nouveau.
-  useEffect(() => void list.current?.lastElementChild?.scrollIntoView({ block: 'nearest', inline: 'start' }), [hints])
+  useEffect(() => void list.current?.lastElementChild?.scrollIntoView({ block: 'nearest', inline: 'start' }), [hints, open])
   return (
     <section className="brief">
       <h1>{title}</h1>
@@ -119,10 +125,13 @@ function Brief({ index }: { index: number }) {
           ))}
         </div>
       )}
+      <div className="hint-actions">
+        {hints > 0 && <button className="link more" onClick={() => setOpen(!open)}>{open ? t.room.hideHints : t.room.showHints(hints)}</button>}
+        {hints < 3 && <button className={`link ${hints > 0 ? 'more' : ''}`} onClick={ask}>{hints === 0 ? t.room.hint : t.room.nextHint}</button>}
+      </div>
       <ol className="hints" aria-live="polite" ref={list}>
-        {all.slice(0, hints).map((hint, i) => <li key={i}><Prose>{hint}</Prose></li>)}
+        {open && all.slice(0, hints).map((hint, i) => <li key={i}><Prose>{hint}</Prose></li>)}
       </ol>
-      {hints < 3 && <button className={`link ${hints > 0 ? 'more' : ''}`} onClick={actions.hint}>{hints === 0 ? t.room.hint : t.room.nextHint}</button>}
     </section>
   )
 }
@@ -141,6 +150,7 @@ function Report() {
   const variant = useGame((s) => s.variant)
   const status = useGame((s) => s.status)
   const step = useGame((s) => s.step)
+  const patch = useGame((s) => s.patch.size)
   const definition = room.variants[variant]
   const state = run && status !== 'editing' ? run.steps[step].state : null
 
@@ -164,6 +174,12 @@ function Report() {
           <div className="verdict ko" ref={reveal}>
             <strong><Prose>{run.verdict.title}</Prose></strong>
             {run.verdict.detail && <span><Prose>{run.verdict.detail}</Prose></span>}
+          </div>
+        )}
+        {status === 'heavy' && (
+          <div className="verdict ko" ref={reveal}>
+            <strong>{t.room.tooHeavy}</strong>
+            <span>{t.room.lighten(patch, limitOf(room))}</span>
           </div>
         )}
         {status === 'passed' && nextFailing !== -1 && (
@@ -238,12 +254,13 @@ function Transport() {
 function EditorHeader({ index }: { index: number }) {
   const t = useTexts()
   const patch = useGame((s) => s.patch.size)
-  const par = parOf(ROOMS[index])
+  const room = ROOMS[index]
+  const limit = limitOf(room)
   return (
     <header className="editor-header">
       <h2>program.ely</h2>
-      <p className={patch > par ? 'over' : ''} title={t.editor.patchHelp}>
-        {patch === 0 ? t.editor.fixable(par) : t.editor.patch(patch, par)}
+      <p className={patch > limit ? 'over' : ''} title={t.editor.patchHelp}>
+        {t.editor.patch(patch, limit)}
       </p>
       <button className="link" disabled={patch === 0} onClick={actions.reset}>{t.editor.reset}</button>
     </header>

@@ -3,11 +3,8 @@ import { note } from '../lang/source'
 
 const s = (n: number) => (n > 1 ? 's' : '')
 const edits = (n: number) => `${n} retouche${s(n)}`
-const lower = (text: string) => text[0].toLowerCase() + text.slice(1)
-/** Accord avec le nom de l'espèce : « Mante jalouse, ébréchée ». */
-const feminine = (name: string) => (/^(La|Punaise|Mante|Fourmi|Luciole|Noctuelle) /.test(name) ? 'e' : '')
 const floor = (name: string, subject: string) => ({ name, subject })
-const species = (name: string, bug: string, about: string, spot: string) => ({ name, bug, about, spot })
+const lesson = (error: string, spot: string) => ({ error, spot })
 /** Les trois indices vont du plus vague au plus précis. */
 const room = (title: string, brief: string, ...hints: [string, string, string]) => ({ title, brief, hints })
 
@@ -90,45 +87,33 @@ export const fr = {
       'On veut la plus petite dette, et suivre le chemin en partant de sa fin.'),
   },
 
-  species: {
-    fencepost: species('Scarabée du piquet', 'Erreur de borne',
-      'Cinq piquets, quatre intervalles. Il se loge partout où l’on confond le nombre d’éléments et le nombre d’écarts.',
+  /** Montré une fois la salle résolue : le nom de l'erreur, et comment la repérer ailleurs. */
+  lessons: {
+    fencepost: lesson('Erreur de borne',
       'Déroule la boucle à la main sur un cas minuscule, puis compte les tours.'),
-    inverted: species('Punaise à l’envers', 'Condition inversée',
-      'Elle vit sur le dos et voit le monde à l’envers : ce qui devait continuer s’arrête, ce qui devait s’arrêter continue.',
+    inverted: lesson('Condition inversée',
       'Lis la condition à voix haute, en français, avec « aussi longtemps que ».'),
-    misplaced: species('Bousier égaré', 'Instruction mal placée',
-      'Il pousse une ligne juste de l’autre côté d’une accolade. Le code a l’air complet : tout y est, mais pas au bon endroit.',
+    misplaced: lesson('Instruction mal placée',
       'Compte combien de fois chaque ligne s’exécute, pas seulement si elle s’exécute.'),
-    endless: species('Iule perpétuel', 'Boucle infinie',
-      'Il se mord la queue. Rien dans sa boucle ne rapproche la condition de sa fin.',
-      'Cherche ce qui change à chaque tour. Si rien de la condition ne bouge, il est là.'),
-    shadowed: species('Phasme homonyme', 'Masquage de variable',
-      'Il prend le nom d’une autre et se tient juste devant elle. On croit modifier l’une, on modifie l’autre.',
+    endless: lesson('Boucle infinie',
+      'Cherche ce qui change à chaque tour. Si rien de la condition ne bouge, la boucle est sans fin.'),
+    shadowed: lesson('Masquage de variable',
       'Deux déclarations du même nom dans des blocs emboîtés sont toujours suspectes.'),
-    greedy: species('Mante jalouse', 'Cas général avant le cas particulier',
-      'Postée en tête des conditions, elle attrape tout ce qui passe. Les cas suivants attendent un tour qui ne vient jamais.',
+    greedy: lesson('Cas général avant le cas particulier',
       'Range les conditions de la plus précise à la plus large, ou rends-les exclusives.'),
-    zero: species('Charançon du zéro', 'Mauvaise valeur de départ',
-      'Il glisse un zéro inventé parmi de vraies données. Tant qu’elles sont positives, personne ne le remarque.',
+    zero: lesson('Mauvaise valeur de départ',
       'Teste des nombres négatifs, et une liste d’un seul élément.'),
-    overflow: species('Fourmi débordante', 'Dépassement d’indice',
-      'Au bout de la file, elle fait un pas de plus. Dans certains langages elle tombe, dans d’autres elle lit la mémoire du voisin.',
+    overflow: lesson('Dépassement d’indice',
       'Pour chaque indice calculé, demande-toi sa plus grande valeur possible.'),
-    bisect: species('Capricorne dichotome', 'Intervalle qui ne rétrécit plus',
-      'Il coupe tout en deux, jusqu’au moment où il ne reste que deux éléments. Là, il tourne en rond.',
+    bisect: lesson('Intervalle qui ne rétrécit plus',
       'Déroule la recherche sur deux éléments. Chaque tour doit en éliminer au moins un.'),
-    abyss: species('Luciole abyssale', 'Récursion sans fond',
-      'Elle s’appelle elle-même dans le noir, de plus en plus bas. Son cas d’arrêt existe, mais elle ne l’atteint pas.',
+    abyss: lesson('Récursion sans fond',
       'Le cas d’arrêt vient avant l’appel récursif, et chaque appel doit s’en rapprocher.'),
-    detour: species('Noctuelle confuse', 'Mauvaise structure de données',
-      'Elle prend une pile pour une file. Le programme trouve bien une réponse, mais pas la meilleure.',
+    detour: lesson('Mauvaise structure de données',
       'Une file explore en cercles, une pile fonce tout droit. Regarde l’ordre de visite.'),
-    queen: species('La reine', 'Trois bugs à la fois',
-      'Corriger le premier ne change rien à l’écran, et c’est ainsi qu’elle décourage. Il faut avancer sans preuve visible.',
+    queen: lesson('Trois bugs à la fois',
       'Isole chaque morceau et vérifie ses valeurs intermédiaires avant de passer au suivant.'),
   },
-  quality: { intact: 'Spécimen intact', chipped: 'Spécimen ébréché', damaged: 'Spécimen abîmé' },
 
   spells: {
     forward: 'Pavé fait un pas. Contre un mur, il se cogne et reste sur place.',
@@ -179,38 +164,36 @@ export const fr = {
     mute: 'Couper le son', unmute: 'Activer le son',
   },
   title: {
-    pitch: 'Chaque salle est un programme. Chaque programme cache un insecte. Observe-le à l’œuvre, corrige la bonne ligne et épingle-le dans ta collection.',
-    start: 'Descendre', resume: (title: string) => `Reprendre : ${title}`, map: 'Voir le donjon', collection: 'Voir ma collection complète',
+    pitch: 'Chaque salle est un programme. Regarde-le tourner, trouve où il se trompe et répare-le avec le moins de retouches possible.',
+    start: 'Descendre', resume: (title: string) => `Reprendre : ${title}`, map: 'Voir le donjon',
     demo: 'Ce programme tourne derrière ce texte. Pourquoi ne s’arrête-t-il jamais ?',
     version: 'Version',
   },
   map: {
-    floors: 'Étages', collection: 'Collection',
+    floors: 'Étages',
     openAll: 'Ouvrir tous les étages', closeAll: 'Refermer les étages', openShort: 'Tout ouvrir', closeShort: 'Refermer',
-    atLarge: 'Bug en liberté', locked: 'Capture deux bugs à l’étage du dessus',
-    caught: {
-      intact: (name: string) => `${name}, intact${feminine(name)}`,
-      chipped: (name: string) => `${name}, ébréché${feminine(name)}`,
-      damaged: (name: string) => `${name}, abîmé${feminine(name)}`,
-    },
-    progress: (n: number, total: number) => `${n} bug${s(n)} capturé${s(n)} sur ${total}`,
+    unsolved: 'À résoudre', locked: 'Résous deux salles à l’étage du dessus',
+    solved: 'Résolue',
+    progress: (n: number, total: number) => `${n} salle${s(n)} résolue${s(n)} sur ${total}`,
   },
   room: {
     leave: 'Remonter',
     trials: 'Épreuves', trial: (n: number) => `Épreuve ${n}`, passed: ', réussie', failed: ', échouée',
     hint: 'Demander un indice', nextHint: 'Un indice plus précis',
+    hideHints: 'Masquer les indices', showHints: (n: number) => `Revoir les indices (${n})`,
     crystals: 'Cristaux', oil: 'Huile', target: 'Nombre cherché', reads: 'Lectures restantes',
     notAll: (passed: number, failing: number) => `Épreuve ${passed} réussie, mais pas l’épreuve ${failing}.`,
     sameProgram: 'Le même programme doit convenir à toutes les salles.', seeTrial: (n: number) => `Voir l’épreuve ${n}`,
+    tooHeavy: 'Trop de retouches.',
+    lighten: (n: number, limit: number) => `Le programme marche, mais avec ${edits(n)}. Il en faut ${limit} au plus pour résoudre la salle.`,
     run: 'Lancer', rerun: 'Relancer', pause: 'Pause', resume: 'Continuer',
     back: 'Reculer d’un pas', backKey: 'Reculer d’un pas (flèche gauche)', forward: 'Avancer d’un pas', forwardKey: 'Avancer d’un pas (flèche droite)',
     timeline: 'Remonter le temps', step: (n: number, last: number) => `Pas ${n} sur ${last}`, speed: 'Vitesse',
   },
   editor: {
     label: 'Programme de la salle',
-    fixable: (par: number) => `Réparable en ${edits(par)}`,
-    patch: (n: number, par: number) => `${edits(n)}, ${par} ${par > 1 ? 'suffisent' : 'suffit'}`,
-    patchHelp: 'Mots et symboles ajoutés, enlevés ou remplacés. Moins il y en a, mieux l’insecte est conservé.',
+    patch: (n: number, limit: number) => (n === 0 ? `${edits(limit)} au maximum` : `${edits(n)}, ${limit} au maximum`),
+    patchHelp: 'Mots et symboles ajoutés, enlevés ou remplacés. Au-delà du maximum, le programme se lance quand même, mais la salle n’est pas résolue.',
     reset: 'Tout annuler', line: (n: number) => `Ligne ${n}`,
     typed: (name: string, type: string) => `${name} : ${type}`, returns: (type: string) => `Renvoie : ${type}.`,
     global: 'Variable du programme, visible partout.', local: 'Variable locale à ce bloc.',
@@ -235,47 +218,32 @@ continue                # passer au tour suivant`,
     stack: 'Pile', empty: 'vide', cycles: (n: number) => `${n} instructions exécutées`, bytes: (n: number) => `${n} octets`,
   },
   victory: {
-    intact: (n: number) => `${edits(n)}, on ne peut guère faire plus léger.`,
-    heavy: (n: number, par: number) => `${edits(n)}, alors que ${par} ${par > 1 ? 'suffisaient' : 'suffisait'}. Recommence avec une main plus légère pour l’avoir intact.`,
-    cycles: (n: number) => `${n} instructions exécutées à l’épreuve la plus longue.`,
-    next: 'Salle suivante', collection: 'Voir la collection complète', stay: 'Rester ici',
+    title: 'Salle résolue',
+    stats: (n: number, cycles: number) => `${edits(n)}, ${cycles} instructions exécutées à l’épreuve la plus longue.`,
+    next: 'Salle suivante', map: 'Revenir au donjon', stay: 'Rester ici',
   },
   /** La fenêtre qui donne le lien d'une partie. */
   share: {
     open: 'Sauvegarder ma partie', openShort: 'Sauver',
     title: 'Sauvegarder ma partie',
     about: 'Ce navigateur garde déjà ta partie. Pour la continuer ailleurs, copie ce lien ou scanne ce code avec un autre appareil.',
-    contents: (bugs: number, programs: number) =>
-      `Le lien contient ${[bugs > 0 && `${bugs} bug${s(bugs)} capturé${s(bugs)}`, programs > 0 && `${programs} programme${s(programs)}`].filter(Boolean).join(' et ')}.`,
+    contents: (rooms: number, programs: number) =>
+      `Le lien contient ${[rooms > 0 && `${rooms} salle${s(rooms)} résolue${s(rooms)}`, programs > 0 && `${programs} programme${s(programs)}`].filter(Boolean).join(' et ')}.`,
     snapshot: 'Il garde ta partie telle qu’elle est maintenant. Si tu avances encore, refais-en un.',
     link: 'Lien de ta partie', copy: 'Copier le lien', copied: 'Lien copié',
     copyFailed: 'Le navigateur a refusé la copie. Le lien est sélectionné, copie-le toi-même.',
     qr: 'QR code de ta partie',
-    qrPartial: 'Tes programmes sont trop longs pour le code, qui n’emporte que tes bugs. Le lien, lui, contient tout.',
-    linkPartial: 'Tes programmes sont trop longs pour un lien, qui n’emporte que tes bugs.',
+    qrPartial: 'Tes programmes sont trop longs pour le code, qui n’emporte que tes salles résolues. Le lien, lui, contient tout.',
+    linkPartial: 'Tes programmes sont trop longs pour un lien, qui n’emporte que tes salles résolues.',
     close: 'Fermer',
   },
   /** À l'ouverture d'un lien. */
   restore: {
     title: 'Reprendre cette partie ?', nothingNew: 'Rien de nouveau',
-    joins: 'Elle s’ajoute à la tienne. Dans chaque salle, le meilleur résultat est gardé.',
+    joins: 'Elle s’ajoute à la tienne. Tes salles résolues le restent.',
     replaces: (rooms: string) => `Un meilleur programme remplacera le tien dans : ${rooms}.`,
     already: 'Ta partie contient déjà tout ce qu’il y a dans ce lien.',
     accept: 'Reprendre la partie', add: 'Ajouter à ma partie', refuse: 'Non merci', close: 'Continuer',
     unreadable: 'Lien illisible', retry: 'Il en manque sûrement un morceau. Copie-le en entier, ou refais-en un depuis l’autre appareil.',
-  },
-  collection: {
-    title: 'Collection',
-    count: (n: number, total: number) =>
-      n === 0 ? 'Le cadre est vide. Répare une salle pour y épingler ton premier bug.'
-      : n === total ? 'Les douze espèces du donjon sont là.' : `${n} espèce${s(n)} sur ${total}.`,
-    leave: 'Retour au donjon',
-    emptySlot: (title: string) => `Emplacement vide, salle ${title}`, empty: 'Emplacement vide',
-    lives: (title: string, floor: string) => `Cette espèce vit dans la salle « ${title} », étage « ${floor} ».`,
-    spot: 'Pour le repérer',
-    /** `par` est absent quand le spécimen est intact : il n'y a rien à améliorer. */
-    caught: (n: number, par: number | null, floor: string, title: string) =>
-      `${edits(n)}${par === null ? '.' : `, ${par} ${par > 1 ? 'suffisent' : 'suffit'}.`} Capturé dans ${lower(floor)}, salle « ${title} ».`,
-    again: 'Retourner dans cette salle', hunt: 'Aller la chercher', locked: 'Étage encore fermé',
   },
 }

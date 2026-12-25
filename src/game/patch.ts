@@ -7,7 +7,20 @@ export interface Patch {
   lines: Set<number>
 }
 
-const significant = (source: string) => lex(source).tokens.filter((t) => t.kind !== 'newline' && t.kind !== 'eof')
+/** Les jetons qui comptent. `x = x + 1` se lit comme `x += 1` : la même idée ne doit pas coûter plus cher dans une écriture que dans l'autre. */
+function significant(source: string): Token[] {
+  const tokens = lex(source).tokens.filter((t) => t.kind !== 'newline' && t.kind !== 'eof')
+  const out: Token[] = []
+  for (let i = 0; i < tokens.length; i++) {
+    out.push(tokens[i])
+    const [name, equals, again, operator] = tokens.slice(i, i + 4)
+    if (name.kind !== 'ident' || equals?.text !== '=' || again?.kind !== 'ident' || again.text !== name.text) continue
+    if (operator?.kind !== 'symbol' || (operator.text !== '+' && operator.text !== '-')) continue
+    out.push({ ...equals, text: `${operator.text}=` })
+    i += 3
+  }
+  return out
+}
 const same = (a: Token, b: Token) => a.kind === b.kind && a.text === b.text
 
 /**

@@ -31,7 +31,7 @@ export function Share({ onClose }: { onClose: () => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const field = useRef<HTMLInputElement>(null)
   const button = useRef<HTMLButtonElement>(null)
-  const captures = useGame((s) => s.captures)
+  const solved = useGame((s) => s.solved)
   const sources = useGame((s) => s.sources)
   const [shared, setShared] = useState<Shared | null>(null)
   const [copy, setCopy] = useState<'idle' | 'done' | 'failed'>('idle')
@@ -68,7 +68,7 @@ export function Share({ onClose }: { onClose: () => void }) {
       <div className="sheet-copy">
         <h2 id="share-title">{t.share.title}</h2>
         <p>{t.share.about}</p>
-        <p className="contents">{t.share.contents(Object.keys(captures).length, programsOf({ sources }).length)}</p>
+        <p className="contents">{t.share.contents(Object.keys(solved).length, programsOf({ sources }).length)}</p>
         {!shared.complete ? <p>{t.share.linkPartial}</p> : !shared.qr.complete && <p>{t.share.qrPartial}</p>}
         <p>{t.share.snapshot}</p>
         <input ref={field} className="link-field" readOnly value={shared.link} aria-label={t.share.link} onFocus={(e) => e.currentTarget.select()} />

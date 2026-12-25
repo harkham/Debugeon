@@ -9,7 +9,7 @@ export function MapScreen({ floor }: { floor: number }) {
   const t = useTexts()
   const region = useSceneRegion()
   const stage = useStage()
-  const captures = useGame((s) => s.captures)
+  const solved = useGame((s) => s.solved)
   const openAll = useGame((s) => s.openAll)
   const labels = useRef(new Map<number, HTMLButtonElement>())
   const [hovered, setHovered] = useState<number | null>(null)
@@ -42,7 +42,7 @@ export function MapScreen({ floor }: { floor: number }) {
     return index !== null && ROOMS[index].floor === floor ? index : null
   }
   const enter = (index: number) => {
-    if (isOpen({ captures, openAll }, index)) actions.go({ kind: 'room', index })
+    if (isOpen({ solved, openAll }, index)) actions.go({ kind: 'room', index })
   }
 
   return (
@@ -78,8 +78,7 @@ export function MapScreen({ floor }: { floor: number }) {
         <Menu onShare={() => setSharing(true)} />
         <div className="map-labels">
           {rooms.map(({ room, index }) => {
-            const capture = captures[room.id]
-            const open = isOpen({ captures, openAll }, index)
+            const open = isOpen({ solved, openAll }, index)
             return (
               <button
                 key={room.id} disabled={!open} className={`room-label ${hovered === index ? 'hovered' : ''}`} onClick={() => enter(index)}
@@ -89,14 +88,14 @@ export function MapScreen({ floor }: { floor: number }) {
                 }}
               >
                 <strong>{t.rooms[room.id].title}</strong>
-                <span>{capture ? t.map.caught[capture.quality](t.species[room.id].name) : open ? t.map.atLarge : t.map.locked}</span>
+                <span>{solved[room.id] ? t.map.solved : open ? t.map.unsolved : t.map.locked}</span>
               </button>
             )
           })}
         </div>
         <nav className="depth" aria-label={t.map.floors}>
           {t.floors.map((f, i) => {
-            const done = ROOMS.filter((r) => r.floor === i && captures[r.id]).length
+            const done = ROOMS.filter((r) => r.floor === i && solved[r.id]).length
             return (
               <button key={i} aria-current={i === floor} onClick={() => go(i)}>
                 <span>{f.name}</span>
