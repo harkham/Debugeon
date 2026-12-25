@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type PointerEvent } from 'react'
 import { FLOOR_COUNT, ROOMS } from '../game/rooms'
 import { actions, isOpen, useGame, useTexts } from '../game/store'
 import { Menu } from './Menu'
+import { SavedNote } from './SavedNote'
 import { Share } from './Share'
 import { pin, useSceneFrame, useSceneRegion, useStage } from './stage-context'
 
@@ -76,6 +77,7 @@ export function MapScreen({ floor }: { floor: number }) {
           <p>{t.floors[floor].subject}</p>
         </header>
         <Menu onShare={() => setSharing(true)} />
+        <SavedNote />
         <div className="map-labels">
           {rooms.map(({ room, index }) => {
             const open = isOpen({ solved, openAll }, index)

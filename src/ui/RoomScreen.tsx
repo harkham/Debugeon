@@ -6,8 +6,9 @@ import type { WorldEvent } from '../game/world'
 import { Editor } from './Editor'
 import { Guide } from './Guide'
 import { Inspector } from './Inspector'
-import { LanguageButton, SoundButton } from './Menu'
+import { HomeButton, LanguageButton, SoundButton } from './Menu'
 import { Prose } from './Prose'
+import { RoomsButton } from './Rooms'
 import { Victory } from './Victory'
 import { pin, useSceneFrame, useSceneRegion, useStage } from './stage-context'
 
@@ -67,7 +68,9 @@ export function RoomScreen({ index }: { index: number }) {
     <main className={`room-screen ${wide ? 'wide-inspector' : ''}`}>
       <div className="room-stage">
         <header className="room-header">
-          <button className="slab" onClick={() => actions.go({ kind: 'map', floor: room.floor })}>{t.room.leave}</button>
+          <HomeButton />
+          <button className="slab" onClick={() => actions.go({ kind: 'map', floor: room.floor })}>{t.room.map}</button>
+          <RoomsButton />
           <LanguageButton />
           <SoundButton />
         </header>
@@ -107,6 +110,7 @@ function Brief({ index }: { index: number }) {
   const t = useTexts()
   const room = ROOMS[index]
   const { title, brief, hints: all } = t.rooms[room.id]
+  const siblings = ROOMS.filter((r) => r.floor === room.floor)
   const hints = useGame((s) => s.hints)
   const variant = useGame((s) => s.variant)
   const seen = useGame((s) => s.seen)
@@ -121,6 +125,7 @@ function Brief({ index }: { index: number }) {
   useEffect(() => void list.current?.lastElementChild?.scrollIntoView({ block: 'nearest', inline: 'start' }), [hints, open])
   return (
     <section className="brief">
+      <p className="place">{t.room.place(t.floors[room.floor].name, siblings.indexOf(room) + 1, siblings.length)}</p>
       <h1>{title}</h1>
       <p><Prose>{brief}</Prose></p>
       {room.variants.length > 1 && (

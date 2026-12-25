@@ -40,6 +40,8 @@ interface State extends Saved {
   highlight: Span | null
   breakpoints: Set<number>
   showVictory: boolean
+  /** Faux si le navigateur a refusé d'enregistrer la partie. */
+  stored: boolean
 }
 
 const KEY = 'debugeon'
@@ -68,6 +70,12 @@ export function parseHash(hash: string): Screen {
   return { kind: 'title' }
 }
 
+/** Retrouve le lien d'une partie dans un texte collé, même entouré d'autres mots. */
+export function parseLink(text: string): Screen | null {
+  const screen = parseHash(text.match(/#\/save\/[\w-]+\/\w+/)?.[0] ?? '')
+  return screen.kind === 'save' && screen.code ? screen : null
+}
+
 export const toHash = (screen: Screen): string => {
   switch (screen.kind) {
     case 'title': return '#/'
@@ -89,7 +97,7 @@ const session = (room: Room, source: string) => {
   }
 }
 
-export const useGame = create<State>(() => ({ ...saved, screen: { kind: 'title' }, ...session(ROOMS[0], ROOMS[0].broken) }))
+export const useGame = create<State>(() => ({ ...saved, stored: true, screen: { kind: 'title' }, ...session(ROOMS[0], ROOMS[0].broken) }))
 const { getState: get, setState: set } = useGame
 
 /** Textes de la langue choisie. Le composant est redessiné quand elle change. */
@@ -103,8 +111,10 @@ useGame.subscribe((state, previous) => {
   if (mirroring || Object.entries(now).every(([key, value]) => previous[key as keyof Saved] === value)) return
   try {
     localStorage.setItem(KEY, JSON.stringify(now))
+    if (!state.stored) set({ stored: true })
   } catch {
-    // Stockage indisponible (navigation privée) : la partie continue sans sauvegarde.
+    // Stockage indisponible (navigation privée) : la partie continue sans sauvegarde, et le joueur en est prévenu.
+    if (state.stored) set({ stored: false })
   }
 })
 
@@ -114,6 +124,14 @@ export function mirror() {
   mirroring = true
   set({ solved, sources, openAll })
   mirroring = false
+}
+
+let protectionAsked = false
+/** Demande au navigateur de ne pas effacer la partie pour faire de la place. Il peut refuser : le lien reste la vraie sécurité. */
+function protect() {
+  if (protectionAsked) return
+  protectionAsked = true
+  void navigator.storage?.persist?.().catch(() => {})
 }
 
 export const currentRoom = (state: State): Room => ROOMS[state.screen.kind === 'room' ? state.screen.index : 0]
@@ -171,6 +189,7 @@ function win() {
   }
   audio.playWin()
   set({ status: 'won', seen, solved: { ...state.solved, [room.id]: true } })
+  protect()
   const { runs } = get()
   setTimeout(() => {
     const now = get()
@@ -204,7 +223,10 @@ export const actions = {
 
   /** Quitte le lien d'une partie, acceptée ou non. Il sort de l'historique : « Précédent » ne le rouvre pas. */
   leaveSave(progress?: Progress) {
-    if (progress) set(progress)
+    if (progress) {
+      set(progress)
+      protect()
+    }
     const next = nextRoom(get())
     location.replace(toHash(!progress ? { kind: 'title' } : { kind: 'map', floor: next === -1 ? 0 : ROOMS[next].floor }))
   },

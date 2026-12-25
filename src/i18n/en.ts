@@ -154,23 +154,24 @@ export const en: Texts = {
 
   app: {
     noWebGL: 'The dungeon needs WebGL 2 to appear. Turn on hardware acceleration in your browser, then reload the page.',
-    mute: 'Turn the sound off', unmute: 'Turn the sound on',
+    home: 'Home', mute: 'Turn the sound off', unmute: 'Turn the sound on',
   },
   title: {
     pitch: 'Every room is a program. Watch it run, find where it goes wrong and repair it with as few edits as possible.',
-    start: 'Descend', resume: (title) => `Resume: ${title}`, map: 'See the dungeon',
+    start: 'Descend', resume: (title) => `Resume: ${title}`, map: 'See the map',
     demo: 'This program is running behind these words. Why does it never stop?',
     version: 'Version',
   },
   map: {
     floors: 'Floors',
-    openAll: 'Unlock all floors', closeAll: 'Lock the floors again', openShort: 'Unlock all', closeShort: 'Lock again',
+    openAll: 'Unlock all floors', closeAll: 'Lock the floors again',
     unsolved: 'To solve', locked: 'Solve two rooms on the floor above',
     solved: 'Solved',
     progress: (n, total) => `${n} of ${total} rooms solved`,
   },
+  roomList: { open: 'Rooms', title: 'Choose a room', here: 'You are here', close: 'Close' },
   room: {
-    leave: 'Go back up',
+    map: 'Map', place: (floor, n, total) => `${floor}, room ${n} of ${total}`,
     trials: 'Trials', trial: (n) => `Trial ${n}`, passed: ', passed', failed: ', failed',
     hint: 'Ask for a hint', nextHint: 'A more precise hint',
     hideHints: 'Hide hints', showHints: (n) => `Show hints (${n})`,
@@ -214,7 +215,8 @@ continue                # skip to the next lap`,
   victory: {
     title: 'Room solved',
     stats: (n, cycles) => `${edits(n)}, ${cycles} instructions run in the longest trial.`,
-    next: 'Next room', map: 'Back to the dungeon', stay: 'Stay here',
+    next: 'Next room', map: 'See the map', stay: 'Stay here',
+    floorDone: 'Floor complete! A link keeps your game safe if this browser erases it.',
   },
   share: {
     open: 'Save my game', openShort: 'Save',
@@ -223,12 +225,19 @@ continue                # skip to the next lap`,
     contents: (rooms, programs) =>
       `The link holds ${[rooms > 0 && `${rooms} solved room${s(rooms)}`, programs > 0 && `${programs} program${s(programs)}`].filter(Boolean).join(' and ')}.`,
     snapshot: 'It keeps your game as it is right now. If you make more progress, make a new one.',
+    kept: 'Game saved in this browser.',
+    notKept: 'This browser isn’t saving your game. Keep its link so you don’t lose it.',
     link: 'Link to your game', copy: 'Copy the link', copied: 'Link copied',
     copyFailed: 'The browser refused to copy. The link is selected, copy it yourself.',
     qr: 'QR code of your game',
     qrPartial: 'Your programs are too long for the code, which only carries your solved rooms. The link holds everything.',
     linkPartial: 'Your programs are too long for a link, which only carries your solved rooms.',
     close: 'Close',
+  },
+  import: {
+    open: 'I already have a game', title: 'Find my game',
+    about: 'Paste the link you got from “Save my game” on the other device.',
+    accept: 'Continue', wrong: 'This isn’t a link to a game, or part of it is missing.',
   },
   restore: {
     title: 'Pick up this game?', nothingNew: 'Nothing new',
