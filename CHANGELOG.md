@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/harkham/Debugeon/compare/v0.2.0...v0.3.0) (2026-12-25)
+
+
+### Nouveautés
+
+* ajoute ++ et --, et la doc du langage dans chaque salle ([#4](https://github.com/harkham/Debugeon/issues/4)) ([6b7aec2](https://github.com/harkham/Debugeon/commit/6b7aec2719f78fc307b9e6f3343861335fc4282b))
+
 ## [0.2.0](https://github.com/harkham/Debugeon/compare/v0.1.0...v0.2.0) (2026-12-25)
 
 
