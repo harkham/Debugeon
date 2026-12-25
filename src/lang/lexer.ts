@@ -8,7 +8,7 @@ export type Keyword = (typeof KEYWORDS)[number]
 const reserved = new Set<string>(KEYWORDS)
 
 export const SYMBOLS = [
-  '==', '!=', '<=', '>=', '+=', '-=', '..',
+  '==', '!=', '<=', '>=', '+=', '-=', '++', '--', '..',
   '+', '-', '*', '/', '%', '<', '>', '=', '(', ')', '{', '}', '[', ']', ',',
 ] as const
 export type SymbolText = (typeof SYMBOLS)[number]
@@ -38,6 +38,8 @@ export const FOREIGN_WORDS = new Map(Object.entries({
 const ident = /[\p{L}_][\p{L}\p{M}\p{N}_]*/uy
 const number = /[0-9][0-9_]*/y
 const space = /[ \t\r\u00a0]+/y
+/** Devant une valeur, `--` reste deux signes moins : `5--1` vaut 6. */
+const twoMinuses = /--(?=[ \t\r\u00a0]*[\p{L}_0-9"([-])/uy
 
 export function lex(source: string): LexResult {
   const { syntax } = messages
@@ -97,7 +99,7 @@ export function lex(source: string): LexResult {
       push('string', source.slice(pos + 1, end), end - pos + (closed ? 1 : 0))
       continue
     }
-    const symbol = SYMBOLS.find((s) => source.startsWith(s, pos))
+    const symbol = SYMBOLS.find((s) => source.startsWith(s, pos) && !(s === '--' && match(twoMinuses)))
     if (symbol) {
       push('symbol', symbol, symbol.length)
       continue

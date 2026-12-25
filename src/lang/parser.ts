@@ -96,6 +96,12 @@ class Parser {
       const value = this.expression()
       return { kind: 'assign', op, target, value, span: join(target.span, value.span) }
     }
+    for (const op of ['++', '--'] as const) {
+      if (!this.isSymbol(op)) continue
+      if (target.kind !== 'name' && target.kind !== 'index') break
+      const { span } = this.advance()
+      return { kind: 'assign', op, target, value: { kind: 'number', value: 1, span }, span: join(target.span, span) }
+    }
     return { kind: 'expr', expr: target, span: target.span }
   }
 
@@ -334,7 +340,9 @@ class Parser {
   }
 
   private fail(id: string, at: Span, problem: Note): never {
-    this.report(id, at, problem)
+    // Un ++ en trop se présente partout où l'on attendait autre chose : c'est lui qu'il faut expliquer.
+    if (this.isSymbol('++') || this.isSymbol('--')) this.report('E109', this.peek.span, this.notes.misplacedStep(this.peek.text))
+    else this.report(id, at, problem)
     throw new ParseError(id)
   }
 

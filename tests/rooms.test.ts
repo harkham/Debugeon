@@ -68,6 +68,9 @@ describe('retouches', () => {
   })
   it('`x = x + 1` pèse autant que `x += 1`', () => {
     expect(patchBetween('turns = turns + 1', 'turns += 1').size).toBe(0)
+    expect(patchBetween('turns = turns + 1', 'turns++').size).toBe(0)
+    expect(patchBetween('turns -= 1', 'turns--').size).toBe(0)
+    expect(patchBetween('go()', 'go()\nturns++').size).toBe(patchBetween('go()', 'go()\nturns += 1').size)
     expect(patchBetween('low = middle', 'low = middle + 1').size).toBe(2)
     expect(patchBetween('a = b + 1', 'a += 1').size).toBeGreaterThan(0)
   })

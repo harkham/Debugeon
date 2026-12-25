@@ -32,7 +32,8 @@ export interface Param {
 
 export type Stmt =
   | { kind: 'let'; name: string; nameSpan: Span; value: Expr; span: Span }
-  | { kind: 'assign'; op: '=' | '+=' | '-='; target: NameExpr | IndexExpr; value: Expr; span: Span }
+  /** `x++` porte la valeur 1, comme `x += 1`. */
+  | { kind: 'assign'; op: '=' | '+=' | '-=' | '++' | '--'; target: NameExpr | IndexExpr; value: Expr; span: Span }
   | { kind: 'if'; test: Expr; then: Block; otherwise: Block | null; span: Span }
   | { kind: 'while'; test: Expr; body: Block; span: Span }
   | { kind: 'range'; name: string; nameSpan: Span; from: Expr; to: Expr; body: Block; span: Span }
