@@ -3,10 +3,9 @@ import * as audio from '../audio'
 import { preferred, setTexts, TEXTS, type Locale } from '../i18n'
 import type { Compilation } from '../lang'
 import type { Span } from '../lang/source'
-import { beats, qualityOf, type Capture } from './captures'
 import { patchBetween, type Patch } from './patch'
 import { Player } from './player'
-import { FLOOR_COUNT, parOf, ROOMS, type Room } from './rooms'
+import { FLOOR_COUNT, limitOf, ROOMS, type Room } from './rooms'
 import { compileRoom, runAll, type Run } from './runner'
 import type { Progress } from './save'
 
@@ -20,11 +19,11 @@ export type Screen =
   | { kind: 'title' }
   | { kind: 'map'; floor: number }
   | { kind: 'room'; index: number }
-  | { kind: 'collection' }
   /** Une partie reçue par un lien, pas encore acceptée. */
   | { kind: 'save'; code: string }
 
-export type Status = 'editing' | 'playing' | 'paused' | 'failed' | 'passed' | 'won'
+/** heavy : toutes les épreuves réussissent, mais avec trop de retouches. */
+export type Status = 'editing' | 'playing' | 'paused' | 'failed' | 'passed' | 'heavy' | 'won'
 
 interface State extends Saved {
   screen: Screen
@@ -45,9 +44,12 @@ interface State extends Saved {
 
 const KEY = 'debugeon'
 const load = (): Saved => {
-  const empty: Saved = { captures: {}, sources: {}, openAll: false, muted: false, speed: 1, locale: preferred(navigator.languages) }
+  const empty: Saved = { solved: {}, sources: {}, openAll: false, muted: false, speed: 1, locale: preferred(navigator.languages) }
   try {
-    return { ...empty, ...JSON.parse(localStorage.getItem(KEY) ?? '{}') }
+    const { captures = {}, ...stored } = JSON.parse(localStorage.getItem(KEY) ?? '{}')
+    // Avant la 0.2, chaque salle gardait un insecte capturé : elle reste résolue, quel que soit son nombre de retouches.
+    const solved = Object.fromEntries(Object.keys(captures).map((id) => [id, true]))
+    return { ...empty, solved, ...stored }
   } catch {
     return empty
   }
@@ -62,7 +64,6 @@ export function parseHash(hash: string): Screen {
   const index = Math.trunc(Number(arg)) - 1
   if (page === 'floor') return { kind: 'map', floor: Math.min(FLOOR_COUNT - 1, Math.max(0, index || 0)) }
   if (page === 'room' && ROOMS[index]) return { kind: 'room', index }
-  if (page === 'collection') return { kind: 'collection' }
   if (page === 'save') return { kind: 'save', code: format === SAVE_FORMAT ? arg : '' }
   return { kind: 'title' }
 }
@@ -72,7 +73,6 @@ export const toHash = (screen: Screen): string => {
     case 'title': return '#/'
     case 'map': return `#/floor/${screen.floor + 1}`
     case 'room': return `#/room/${screen.index + 1}`
-    case 'collection': return '#/collection'
     case 'save': return `#/save/${screen.code}/${SAVE_FORMAT}`
   }
 }
@@ -95,7 +95,7 @@ const { getState: get, setState: set } = useGame
 /** Textes de la langue choisie. Le composant est redessiné quand elle change. */
 export const useTexts = () => TEXTS[useGame((s) => s.locale)]
 
-const toSave = ({ captures, sources, openAll, muted, speed, locale }: Saved): Saved => ({ captures, sources, openAll, muted, speed, locale })
+const toSave = ({ solved, sources, openAll, muted, speed, locale }: Saved): Saved => ({ solved, sources, openAll, muted, speed, locale })
 /** Vrai le temps de recopier un autre onglet : le réécrire ferait un aller-retour sans fin entre les deux. */
 let mirroring = false
 useGame.subscribe((state, previous) => {
@@ -110,24 +110,24 @@ useGame.subscribe((state, previous) => {
 
 /** Suit la partie quand un autre onglet l'enregistre. Sans cela, le plus ancien des deux effacerait l'avance de l'autre. */
 export function mirror() {
-  const { captures, sources, openAll } = load()
+  const { solved, sources, openAll } = load()
   mirroring = true
-  set({ captures, sources, openAll })
+  set({ solved, sources, openAll })
   mirroring = false
 }
 
 export const currentRoom = (state: State): Room => ROOMS[state.screen.kind === 'room' ? state.screen.index : 0]
 
-/** Deux captures dans un étage ouvrent le suivant : on peut laisser une salle de côté. */
-export function isOpen(state: Pick<Saved, 'captures' | 'openAll'>, index: number): boolean {
+/** Deux salles résolues dans un étage ouvrent le suivant : on peut laisser une salle de côté. */
+export function isOpen(state: Pick<Saved, 'solved' | 'openAll'>, index: number): boolean {
   const { floor } = ROOMS[index]
-  if (state.openAll || floor === 0 || state.captures[ROOMS[index].id]) return true
-  return ROOMS.filter((r) => r.floor === floor - 1 && state.captures[r.id]).length >= 2
+  if (state.openAll || floor === 0 || state.solved[ROOMS[index].id]) return true
+  return ROOMS.filter((r) => r.floor === floor - 1 && state.solved[r.id]).length >= 2
 }
 
-/** Première salle ouverte dont le bug court encore, -1 s'il n'en reste pas. */
-export const nextRoom = (state: Pick<Saved, 'captures' | 'openAll'>): number =>
-  ROOMS.findIndex((room, i) => !state.captures[room.id] && isOpen(state, i))
+/** Première salle ouverte à résoudre, -1 s'il n'en reste pas. */
+export const nextRoom = (state: Pick<Saved, 'solved' | 'openAll'>): number =>
+  ROOMS.findIndex((room, i) => !state.solved[room.id] && isOpen(state, i))
 
 export const player = new Player({
   onStep(index, step, live) {
@@ -157,23 +157,25 @@ export const player = new Player({
 })
 player.speed = saved.speed
 
+/** Le temps de voir Pavé fêter sa réussite avant que la fenêtre ne le cache. */
+const CHEER = 1200
+
 function win() {
   const state = get()
   const room = currentRoom(state)
-  const capture: Capture = {
-    patch: state.patch.size,
-    cycles: Math.max(...state.runs!.map((r) => r.cycles)),
-    quality: qualityOf(state.patch.size, parOf(room)),
+  const seen = state.seen.map(() => true)
+  if (state.patch.size > limitOf(room)) {
+    audio.playFail()
+    set({ status: 'heavy', seen })
+    return
   }
   audio.playWin()
-  set({
-    status: 'won', seen: state.seen.map(() => true),
-    captures: beats(capture, state.captures[room.id]) ? { ...state.captures, [room.id]: capture } : state.captures,
-  })
-  player.captureBug(() => {
+  set({ status: 'won', seen, solved: { ...state.solved, [room.id]: true } })
+  const { runs } = get()
+  setTimeout(() => {
     const now = get()
-    if (now.status === 'won' && currentRoom(now) === room) set({ showVictory: true })
-  })
+    if (now.status === 'won' && now.runs === runs) set({ showVictory: true })
+  }, CHEER)
 }
 
 export const actions = {
@@ -204,7 +206,7 @@ export const actions = {
   leaveSave(progress?: Progress) {
     if (progress) set(progress)
     const next = nextRoom(get())
-    location.replace(toHash(!progress ? { kind: 'title' } : next === -1 ? { kind: 'collection' } : { kind: 'map', floor: ROOMS[next].floor }))
+    location.replace(toHash(!progress ? { kind: 'title' } : { kind: 'map', floor: next === -1 ? 0 : ROOMS[next].floor }))
   },
 
   edit(source: string) {

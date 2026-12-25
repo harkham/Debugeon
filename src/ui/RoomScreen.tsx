@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { SPEEDS } from '../game/player'
-import { parOf, ROOMS } from '../game/rooms'
+import { limitOf, ROOMS } from '../game/rooms'
 import { actions, useGame, useTexts } from '../game/store'
 import type { WorldEvent } from '../game/world'
 import { Editor } from './Editor'
@@ -83,9 +83,9 @@ export function RoomScreen({ index }: { index: number }) {
         {speech !== null && <div className="speech" ref={bubble}><span>{speech}</span></div>}
         <Report />
       </div>
-      <Transport />
       <div className="workbench">
         <EditorHeader index={index} />
+        <Transport />
         <Editor />
         <Problems />
         <Inspector onExpand={setWide} />
@@ -150,6 +150,7 @@ function Report() {
   const variant = useGame((s) => s.variant)
   const status = useGame((s) => s.status)
   const step = useGame((s) => s.step)
+  const patch = useGame((s) => s.patch.size)
   const definition = room.variants[variant]
   const state = run && status !== 'editing' ? run.steps[step].state : null
 
@@ -173,6 +174,12 @@ function Report() {
           <div className="verdict ko" ref={reveal}>
             <strong><Prose>{run.verdict.title}</Prose></strong>
             {run.verdict.detail && <span><Prose>{run.verdict.detail}</Prose></span>}
+          </div>
+        )}
+        {status === 'heavy' && (
+          <div className="verdict ko" ref={reveal}>
+            <strong>{t.room.tooHeavy}</strong>
+            <span>{t.room.lighten(patch, limitOf(room))}</span>
           </div>
         )}
         {status === 'passed' && nextFailing !== -1 && (
@@ -247,12 +254,13 @@ function Transport() {
 function EditorHeader({ index }: { index: number }) {
   const t = useTexts()
   const patch = useGame((s) => s.patch.size)
-  const par = parOf(ROOMS[index])
+  const room = ROOMS[index]
+  const limit = limitOf(room)
   return (
     <header className="editor-header">
       <h2>program.ely</h2>
-      <p className={patch > par ? 'over' : ''} title={t.editor.patchHelp}>
-        {patch === 0 ? t.editor.fixable(par) : t.editor.patch(patch, par)}
+      <p className={patch > limit ? 'over' : ''} title={t.editor.patchHelp}>
+        {t.editor.patch(patch, limit)}
       </p>
       <button className="link" disabled={patch === 0} onClick={actions.reset}>{t.editor.reset}</button>
     </header>

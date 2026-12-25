@@ -25,8 +25,6 @@ export class Player {
   private run: Run | null = null
   private index = 0
   private t = 1
-  private capture = 0
-  private capturing: (() => void) | null = null
   playing = false
   speed = 1
   breakpoints = new Set<number>()
@@ -38,8 +36,6 @@ export class Player {
     this.index = 0
     this.t = 1
     this.playing = false
-    this.capture = 0
-    this.capturing = null
     if (run) this.hooks.onStep(0, run.steps[0], false)
   }
 
@@ -61,7 +57,6 @@ export class Player {
     if (!this.run) return
     this.index = Math.max(0, Math.min(this.run.steps.length - 1, index))
     this.t = 1
-    this.capture = 0
     this.hooks.onStep(this.index, this.run.steps[this.index], false)
   }
 
@@ -76,10 +71,6 @@ export class Player {
     this.hooks.onStep(this.index, this.run.steps[this.index], true)
   }
 
-  captureBug(done: () => void) {
-    this.capturing = done
-  }
-
   private duration(step: Step): number {
     // Plusieurs pas instantanés par image restent possibles à grande vitesse.
     return (step.event ? DURATIONS[step.event.type] : PLAIN_STEP) / this.speed
@@ -87,16 +78,8 @@ export class Player {
 
   /** Avance le temps et décrit ce que la scène doit montrer. */
   tick(dt: number, rest: WorldState): Pose {
-    if (this.capturing) {
-      this.capture = Math.min(1, this.capture + dt / 1.7)
-      if (this.capture === 1) {
-        const done = this.capturing
-        this.capturing = null
-        done()
-      }
-    }
     const { run } = this
-    if (!run) return { from: rest, to: rest, event: null, t: 1, mood: 'calm', capture: this.capture }
+    if (!run) return { from: rest, to: rest, event: null, t: 1, mood: 'calm' }
 
     let budget = dt * 1000
     while (budget > 0 && (this.t < 1 || this.playing)) {
@@ -128,7 +111,7 @@ export class Player {
     const ended = this.finished && !this.playing
     return {
       from: from.state, to: to.state, event: to.event, t: this.t,
-      mood: ended ? (run.verdict.ok ? 'joy' : 'broken') : 'calm', capture: this.capture,
+      mood: ended ? (run.verdict.ok ? 'joy' : 'broken') : 'calm',
     }
   }
 }

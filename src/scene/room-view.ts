@@ -6,10 +6,8 @@ import {
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type { Room } from '../game/rooms'
-import { SPECIES } from '../game/species'
 import { initialState, parseLayout, type Layout, type WorldEvent, type WorldState } from '../game/world'
 import { showValue } from '../lang/values'
-import { Beetle } from './beetle'
 import { Golem, type Mood } from './golem'
 import { stone, type Abyss } from './materials'
 import { PALETTES, type Palette } from './palette'
@@ -66,8 +64,6 @@ export interface Pose {
   event: WorldEvent | null
   t: number
   mood: Mood
-  /** 0 : le bug est posé. 1 : il est capturé et a quitté la salle. */
-  capture: number
 }
 
 const STELA_UNIT = 0.15
@@ -78,7 +74,6 @@ const STELA_BASE = 0.02
 export class RoomView {
   readonly root = new Group()
   readonly golem: Golem
-  readonly beetle: Beetle
   readonly layout: Layout
   readonly rest: WorldState
   readonly size: { width: number; depth: number }
@@ -91,8 +86,6 @@ export class RoomView {
   private door: { slab: Group; glow: MeshBasicMaterial; x: number } | null = null
   private exitGlow: MeshBasicMaterial[] = []
   private flames: { sprite: Sprite; phase: number }[] = []
-  private perch = new Vector3(0, 0, 0)
-  private perchYaw = 0
 
   constructor(readonly room: Room, readonly index: number, variant: number) {
     this.layout = parseLayout(room.variants[variant])
@@ -101,11 +94,9 @@ export class RoomView {
     this.abyss = { uBase: { value: 0 } }
     this.size = { width: this.layout.width, depth: this.layout.height }
     this.offset = new Vector3(-(this.layout.width - 1) / 2, 0, -(this.layout.height - 1) / 2)
-    const species = SPECIES[room.id]
-    this.beetle = new Beetle(species.color, species.sheen)
     this.golem = new Golem(this.palette.lantern)
     this.build(random(index * 977 + variant * 131 + 7))
-    this.root.add(this.golem.root, this.beetle.root)
+    this.root.add(this.golem.root)
   }
 
   /** À appeler quand la salle est placée dans le puits. */
@@ -142,8 +133,6 @@ export class RoomView {
     const leaves: Item[] = []
     const blades: Item[] = []
     const shafts: Item[] = []
-    const perches: Vector3[] = []
-    const heights: Vector3[] = []
 
     const color = (hex: string, jitter = 0.05) => {
       const c = new Color(hex)
@@ -195,7 +184,6 @@ export class RoomView {
           put(caps, p.x, h + 0.05, p.z, 1, 1, 1, color(palette.cap))
           const top = h + 0.12
           if (rnd() < 0.42) bush(p.x + (rnd() - 0.5) * 0.4, top - 0.04, p.z + (rnd() - 0.5) * 0.4, 0.15 + rnd() * 0.1)
-          else perches.push(new Vector3(p.x, top, p.z))
           if (kind(x, y + 1) === 'floor' && rnd() < 0.3) this.torch(p.x, h * 0.72, p.z + 0.53)
         } else if (cell.kind === 'pillar') {
           const broken = rnd() < 0.4
@@ -208,7 +196,6 @@ export class RoomView {
           } else {
             put(bricks, p.x, 0.18 + h + 0.05, p.z, 0.74, 0.12, 0.74, color(palette.cap))
             put(bricks, p.x, 0.18 + h + 0.17, p.z, 0.9, 0.14, 0.9, color(palette.cap))
-            perches.push(new Vector3(p.x, 0.18 + h + 0.24, p.z))
           }
         } else if (cell.kind === 'floor' && !cell.exit && !cell.crystal && !cell.toll && rnd() < 0.2) {
           grass(p.x + (rnd() < 0.5 ? 0.36 : -0.36), 0, p.z + (rnd() < 0.5 ? 0.36 : -0.36))
@@ -243,7 +230,6 @@ export class RoomView {
       put(rocks, x, -0.03 - depth / 2, z, along === 'x' ? 1 : 0.42, depth, along === 'x' ? 0.42 : 1, color(palette.wall, 0.06).multiplyScalar(0.86))
       const top = rows * 0.44
       if (rnd() < 0.4) bush(x, top - 0.05, z, 0.15 + rnd() * 0.13)
-      else if (rows > 2) heights.push(new Vector3(x, top - 0.02, z))
       // Végétation retombante.
       if (rnd() < 0.45 && rows > 2) {
         const n = 3 + Math.floor(rnd() * 5)
@@ -293,7 +279,6 @@ export class RoomView {
     this.instances(BLADE, grained(0.6, glowing), blades)
 
     this.buildStelae()
-    this.choosePerch(perches.length > 0 ? perches : heights)
   }
 
   private instances(geometry: BufferGeometry, material: MeshStandardMaterial, items: Item[]) {
@@ -450,14 +435,6 @@ export class RoomView {
     return rank - (this.rest.stelae.length - 1) / 2
   }
 
-  /** Le bug préfère un perchoir bien visible : au fond, plutôt central. */
-  private choosePerch(candidates: Vector3[]) {
-    const score = (p: Vector3) => Math.abs(p.x) * 0.5 + Math.abs(p.z + 1) * 0.6
-    const best = candidates.sort((a, b) => score(a) - score(b))[0]
-    this.perch = best ?? this.cellPosition(this.layout.width - 1, 0, 0.02)
-    this.perchYaw = -0.9
-  }
-
   // ── Animation ───────────────────────────────────────────────────────────
 
   private golemPosition(state: WorldState): Vector3 {
@@ -466,7 +443,7 @@ export class RoomView {
   }
 
   update(pose: Pose, now: number) {
-    const { from, to, event, t, mood, capture } = pose
+    const { from, to, event, t, mood } = pose
     this.golem.pose(this.golemPosition(from), this.golemPosition(to), from.dir, to.dir, event, t, now, mood)
 
     for (const [cell, { group, phase }] of this.crystals) {
@@ -498,19 +475,6 @@ export class RoomView {
 
     this.updateMarks(from, to, t)
     this.updateStelae(pose, now)
-
-    // Le bug fait sa ronde sur son perchoir, puis s'envole quand on le capture.
-    const wander = Math.sin(now * 0.45)
-    const flight = smooth(clamp01(capture))
-    this.beetle.root.position.set(
-      this.perch.x + wander * 0.14 * (1 - flight) + Math.sin(capture * 7) * flight * 0.8,
-      this.perch.y + flight * 3.4,
-      this.perch.z + Math.cos(now * 0.3) * 0.07 + Math.sin(capture * 4) * flight * 1.2,
-    )
-    this.beetle.root.rotation.y = this.perchYaw + Math.sin(now * 0.33) * 0.7 + capture * 5
-    this.beetle.root.visible = capture < 1
-    this.beetle.root.scale.setScalar((this.room.id === 'queen' ? 1.7 : 1.05) * (1 - Math.max(0, capture - 0.75) * 4))
-    this.beetle.animate(now, Math.abs(Math.cos(now * 0.45)), clamp01(capture * 4))
   }
 
   private updateMarks(from: WorldState, to: WorldState, t: number) {

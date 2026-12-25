@@ -14,7 +14,7 @@ export interface Room {
   variants: Variant[]
   /** Programme livré au joueur, avec son bug. */
   broken: string
-  /** Réparation de référence : fixe le nombre de retouches d'un spécimen intact. */
+  /** Réparation de référence : son nombre de retouches est le maximum permis. */
   fixed: string
 }
 
@@ -273,7 +273,7 @@ for stair in 0..4 {
       { map: ['>..# o#', '##.####', 'o#...##', ' ###.#o', '  o#..E', '    o##'] },
     ],
     broken: greedy,
-    fixed: repair(greedy, ['if wall(ahead) {', 'if wall(ahead) and wall(left) {']),
+    fixed: repair(greedy, ['if wall(ahead) {', 'if wall(ahead) and not wall(right) {']),
   },
   {
     id: 'zero', floor: 2, goal: 'highest', spells: ['count', 'read', 'choose'],
@@ -348,10 +348,10 @@ explore()
   },
 ]
 
-const pars = new Map<RoomId, number>()
-/** Nombre de retouches de la réparation de référence. */
-export function parOf(room: Room): number {
-  let par = pars.get(room.id)
-  if (par === undefined) pars.set(room.id, (par = patchBetween(room.broken, room.fixed).size))
-  return par
+const limits = new Map<RoomId, number>()
+/** Nombre de retouches à ne pas dépasser pour résoudre la salle : celui de la réparation de référence. */
+export function limitOf(room: Room): number {
+  let limit = limits.get(room.id)
+  if (limit === undefined) limits.set(room.id, (limit = patchBetween(room.broken, room.fixed).size))
+  return limit
 }

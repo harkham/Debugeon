@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const location = { hash: '#/room/1', replace: (hash: string) => void (location.hash = hash) }
 const disk = new Map<string, string>()
@@ -18,7 +18,6 @@ describe('adresses', () => {
     ['#/room/0', { kind: 'title' }],
     ['#/room/13', { kind: 'title' }],
     ['#/room/x', { kind: 'title' }],
-    ['#/collection', { kind: 'collection' }],
     ['#/save/eJyL-_/1', { kind: 'save', code: 'eJyL-_' }],
     ['#/save/eJyL-_', { kind: 'save', code: '' }],
     ['#/save/eJyL-_/2', { kind: 'save', code: '' }],
@@ -72,15 +71,14 @@ describe('changer de langue dans une salle', () => {
 })
 
 describe('recevoir une partie', () => {
-  const capture = { patch: 1, cycles: 9, quality: 'intact' } as const
   const saved = () => JSON.parse(disk.get('debugeon')!)
 
   it('l’enregistre et mène à l’étage de la prochaine salle', () => {
     location.hash = '#/save/x/1'
     actions.sync()
-    actions.leaveSave({ captures: { fencepost: capture, inverted: capture, misplaced: capture }, sources: {}, openAll: false })
+    actions.leaveSave({ solved: { fencepost: true, inverted: true, misplaced: true }, sources: {}, openAll: false })
     expect(location.hash).toBe('#/floor/2')
-    expect(Object.keys(saved().captures)).toEqual(['fencepost', 'inverted', 'misplaced'])
+    expect(Object.keys(saved().solved)).toEqual(['fencepost', 'inverted', 'misplaced'])
   })
   it('refusée, elle ne change rien', () => {
     const before = disk.get('debugeon')
@@ -90,12 +88,52 @@ describe('recevoir une partie', () => {
   })
   it('suit un autre onglet sans lui répondre, et n’efface pas son avance', () => {
     const { muted } = useGame.getState()
-    disk.set('debugeon', JSON.stringify({ ...saved(), captures: { ...saved().captures, endless: capture }, muted: !muted, speed: 4 }))
+    disk.set('debugeon', JSON.stringify({ ...saved(), solved: { ...saved().solved, endless: true }, muted: !muted, speed: 4 }))
     localStorage.setItem.mockClear()
     mirror()
     expect(localStorage.setItem).not.toHaveBeenCalled()
-    expect(useGame.getState()).toMatchObject({ captures: { endless: capture }, muted })
+    expect(useGame.getState()).toMatchObject({ solved: { endless: true }, muted })
     actions.setSpeed(2)
-    expect(saved()).toMatchObject({ captures: { endless: capture, fencepost: capture }, speed: 2, muted })
+    expect(saved()).toMatchObject({ solved: { endless: true, fencepost: true }, speed: 2, muted })
+  })
+})
+
+describe('nombre de retouches imposé', () => {
+  const finish = (source: string) => {
+    actions.edit(source)
+    actions.run()
+    player.seek(useGame.getState().runs![0].steps.length - 1)
+    player.tick(1, null!)
+  }
+  beforeEach(() => {
+    vi.useFakeTimers()
+    location.hash = '#/room/1'
+    actions.sync()
+    actions.reset()
+    useGame.setState({ solved: {} })
+  })
+  afterEach(() => void vi.useRealTimers())
+
+  it('un programme qui marche avec trop de retouches ne résout pas la salle', () => {
+    finish('forward()\nforward()\nforward()\nforward()\nforward()\n')
+    vi.runAllTimers()
+    expect(useGame.getState()).toMatchObject({ status: 'heavy', solved: {}, showVictory: false })
+    expect(useGame.getState().solved).toEqual({})
+  })
+  it('au maximum permis, elle est résolue', () => {
+    finish('for i in 0..5 { forward() }\n')
+    expect(useGame.getState()).toMatchObject({ status: 'won', solved: { fencepost: true }, showVictory: false })
+    vi.runAllTimers()
+    expect(useGame.getState().showVictory).toBe(true)
+  })
+  it('une salle résolue le reste quand on y revient avec un programme trop lourd', () => {
+    finish('for i in 0..5 { forward() }\n')
+    finish('forward()\nforward()\nforward()\nforward()\nforward()\n')
+    expect(useGame.getState()).toMatchObject({ status: 'heavy', solved: { fencepost: true } })
+  })
+  it('garde les salles d’une partie enregistrée du temps des insectes', () => {
+    disk.set('debugeon', JSON.stringify({ captures: { zero: { patch: 30, cycles: 9, quality: 'damaged' } }, sources: {}, openAll: false }))
+    mirror()
+    expect(useGame.getState().solved).toEqual({ zero: true })
   })
 })

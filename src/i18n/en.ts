@@ -4,9 +4,8 @@ import { note } from '../lang/source'
 
 const s = (n: number) => (n === 1 ? '' : 's')
 const edits = (n: number) => `${n} edit${s(n)}`
-const lower = (text: string) => text[0].toLowerCase() + text.slice(1)
 const floor = (name: string, subject: string) => ({ name, subject })
-const species = (name: string, bug: string, about: string, spot: string) => ({ name, bug, about, spot })
+const lesson = (error: string, spot: string) => ({ error, spot })
 const room = (title: string, brief: string, ...hints: [string, string, string]) => ({ title, brief, hints })
 
 /** Tous les textes du jeu en anglais. Le golem Pavé s'y appelle Cobble. */
@@ -84,45 +83,32 @@ export const en: Texts = {
       'You want the smallest debt, and to follow the path starting from its end.'),
   },
 
-  species: {
-    fencepost: species('Fencepost scarab', 'Off-by-one error',
-      'Five posts, four gaps. It settles wherever the number of items gets confused with the number of gaps between them.',
+  lessons: {
+    fencepost: lesson('Off-by-one error',
       'Unroll the loop by hand on a tiny case, then count the laps.'),
-    inverted: species('Upside-down firebug', 'Inverted condition',
-      'It lives on its back and sees the world upside down: what should have carried on stops, what should have stopped carries on.',
+    inverted: lesson('Inverted condition',
       'Read the condition out loud, in plain English, with “for as long as”.'),
-    misplaced: species('Stray dung beetle', 'Misplaced statement',
-      'It rolls a line just past a brace. The code looks complete: everything is there, only not in the right place.',
+    misplaced: lesson('Misplaced statement',
       'Count how many times each line runs, not just whether it runs.'),
-    endless: species('Perpetual millipede', 'Infinite loop',
-      'It bites its own tail. Nothing in its loop brings the condition any closer to its end.',
-      'Look for what changes on each lap. If nothing in the condition moves, there it is.'),
-    shadowed: species('Namesake stick insect', 'Variable shadowing',
-      'It takes another’s name and stands right in front of it. You think you’re changing one, and you’re changing the other.',
+    endless: lesson('Infinite loop',
+      'Look for what changes on each lap. If nothing in the condition moves, the loop never ends.'),
+    shadowed: lesson('Variable shadowing',
       'Two declarations of the same name in nested blocks are always suspicious.'),
-    greedy: species('Greedy mantis', 'General case before the special case',
-      'Posted at the head of the conditions, it snatches everything that goes by. The cases below wait for a turn that never comes.',
+    greedy: lesson('General case before the special case',
       'Order conditions from the narrowest to the broadest, or make them exclusive.'),
-    zero: species('Zero weevil', 'Wrong starting value',
-      'It slips a made-up zero in among real data. As long as the data is positive, nobody notices.',
+    zero: lesson('Wrong starting value',
       'Test with negative numbers, and with a list of just one item.'),
-    overflow: species('Overreaching ant', 'Index out of bounds',
-      'At the end of the line, it takes one step more. In some languages it falls, in others it reads its neighbor’s memory.',
+    overflow: lesson('Index out of bounds',
       'For every index you compute, ask yourself how large it can get.'),
-    bisect: species('Halving longhorn', 'Range that stops shrinking',
-      'It cuts everything in half, until only two items are left. From there, it goes round in circles.',
+    bisect: lesson('Range that stops shrinking',
       'Unroll the search on two items. Each lap has to rule out at least one.'),
-    abyss: species('Abyssal firefly', 'Bottomless recursion',
-      'It calls out to itself in the dark, deeper and deeper. Its stopping case exists, but it never gets there.',
+    abyss: lesson('Bottomless recursion',
       'The stopping case comes before the recursive call, and each call has to get closer to it.'),
-    detour: species('Muddled moth', 'Wrong data structure',
-      'It mistakes a stack for a queue. The program does find an answer, just not the best one.',
+    detour: lesson('Wrong data structure',
       'A queue explores in circles, a stack charges straight ahead. Look at the order of the visits.'),
-    queen: species('The queen', 'Three bugs at once',
-      'Fixing the first one changes nothing on screen, and that’s how she wears you down. You have to keep going without visible proof.',
+    queen: lesson('Three bugs at once',
       'Isolate each piece and check its intermediate values before moving on to the next.'),
   },
-  quality: { intact: 'Intact specimen', chipped: 'Chipped specimen', damaged: 'Damaged specimen' },
 
   spells: {
     forward: 'Cobble takes one step. Against a wall, it bumps and stays put.',
@@ -171,17 +157,17 @@ export const en: Texts = {
     mute: 'Turn the sound off', unmute: 'Turn the sound on',
   },
   title: {
-    pitch: 'Every room is a program. Every program hides a bug. Watch it at work, fix the right line and pin it in your collection.',
-    start: 'Descend', resume: (title) => `Resume: ${title}`, map: 'See the dungeon', collection: 'See my full collection',
+    pitch: 'Every room is a program. Watch it run, find where it goes wrong and repair it with as few edits as possible.',
+    start: 'Descend', resume: (title) => `Resume: ${title}`, map: 'See the dungeon',
     demo: 'This program is running behind these words. Why does it never stop?',
     version: 'Version',
   },
   map: {
-    floors: 'Floors', collection: 'Collection',
+    floors: 'Floors',
     openAll: 'Unlock all floors', closeAll: 'Lock the floors again', openShort: 'Unlock all', closeShort: 'Lock again',
-    atLarge: 'Bug at large', locked: 'Catch two bugs on the floor above',
-    caught: { intact: (name) => `${name}, intact`, chipped: (name) => `${name}, chipped`, damaged: (name) => `${name}, damaged` },
-    progress: (n, total) => `${n} of ${total} bugs caught`,
+    unsolved: 'To solve', locked: 'Solve two rooms on the floor above',
+    solved: 'Solved',
+    progress: (n, total) => `${n} of ${total} rooms solved`,
   },
   room: {
     leave: 'Go back up',
@@ -191,15 +177,16 @@ export const en: Texts = {
     crystals: 'Crystals', oil: 'Oil', target: 'Target number', reads: 'Reads left',
     notAll: (passed, failing) => `Trial ${passed} passed, but not trial ${failing}.`,
     sameProgram: 'The same program has to fit every room.', seeTrial: (n) => `See trial ${n}`,
+    tooHeavy: 'Too many edits.',
+    lighten: (n, limit) => `The program works, but with ${edits(n)}. Solving the room takes ${limit} at most.`,
     run: 'Run', rerun: 'Run again', pause: 'Pause', resume: 'Resume',
     back: 'Step back', backKey: 'Step back (left arrow)', forward: 'Step forward', forwardKey: 'Step forward (right arrow)',
     timeline: 'Travel back in time', step: (n, last) => `Step ${n} of ${last}`, speed: 'Speed',
   },
   editor: {
     label: 'The room’s program',
-    fixable: (par) => `Fixable in ${edits(par)}`,
-    patch: (n, par) => `${edits(n)}, ${par} would do`,
-    patchHelp: 'Words and symbols added, removed or replaced. The fewer there are, the better preserved the insect.',
+    patch: (n, limit) => (n === 0 ? `${edits(limit)} at most` : `${edits(n)}, ${limit} at most`),
+    patchHelp: 'Words and symbols added, removed or replaced. Past the maximum the program still runs, but the room isn’t solved.',
     reset: 'Undo all', line: (n) => `Line ${n}`,
     typed: (name, type) => `${name}: ${type}`, returns: (type) => `Returns: ${type}.`,
     global: 'Variable of the program, visible everywhere.', local: 'Variable local to this block.',
@@ -224,44 +211,30 @@ continue                # skip to the next lap`,
     stack: 'Stack', empty: 'empty', cycles: (n) => `${n} instructions run`, bytes: (n) => `${n} bytes`,
   },
   victory: {
-    intact: (n) => `${edits(n)}, it hardly gets any lighter.`,
-    heavy: (n, par) => `${edits(n)}, when ${par} would have done. Try again with a lighter touch to get it intact.`,
-    cycles: (n) => `${n} instructions run in the longest trial.`,
-    next: 'Next room', collection: 'See the full collection', stay: 'Stay here',
+    title: 'Room solved',
+    stats: (n, cycles) => `${edits(n)}, ${cycles} instructions run in the longest trial.`,
+    next: 'Next room', map: 'Back to the dungeon', stay: 'Stay here',
   },
   share: {
     open: 'Save my game', openShort: 'Save',
     title: 'Save my game',
     about: 'This browser already keeps your game. To carry on elsewhere, copy this link or scan this code with another device.',
-    contents: (bugs, programs) =>
-      `The link holds ${[bugs > 0 && `${bugs} caught bug${s(bugs)}`, programs > 0 && `${programs} program${s(programs)}`].filter(Boolean).join(' and ')}.`,
+    contents: (rooms, programs) =>
+      `The link holds ${[rooms > 0 && `${rooms} solved room${s(rooms)}`, programs > 0 && `${programs} program${s(programs)}`].filter(Boolean).join(' and ')}.`,
     snapshot: 'It keeps your game as it is right now. If you make more progress, make a new one.',
     link: 'Link to your game', copy: 'Copy the link', copied: 'Link copied',
     copyFailed: 'The browser refused to copy. The link is selected, copy it yourself.',
     qr: 'QR code of your game',
-    qrPartial: 'Your programs are too long for the code, which only carries your bugs. The link holds everything.',
-    linkPartial: 'Your programs are too long for a link, which only carries your bugs.',
+    qrPartial: 'Your programs are too long for the code, which only carries your solved rooms. The link holds everything.',
+    linkPartial: 'Your programs are too long for a link, which only carries your solved rooms.',
     close: 'Close',
   },
   restore: {
     title: 'Pick up this game?', nothingNew: 'Nothing new',
-    joins: 'It gets added to yours. In every room, the best result is kept.',
+    joins: 'It gets added to yours. Your solved rooms stay solved.',
     replaces: (rooms) => `A better program will replace yours in: ${rooms}.`,
     already: 'Your game already has everything in this link.',
     accept: 'Pick up the game', add: 'Add to my game', refuse: 'No thanks', close: 'Continue',
     unreadable: 'Unreadable link', retry: 'Part of it is probably missing. Copy the whole link, or make a new one on the other device.',
-  },
-  collection: {
-    title: 'Collection',
-    count: (n, total) =>
-      n === 0 ? 'The case is empty. Fix a room to pin your first bug here.'
-      : n === total ? 'All twelve species of the dungeon are here.' : `${n} of ${total} species.`,
-    leave: 'Back to the dungeon',
-    emptySlot: (title) => `Empty slot, room ${title}`, empty: 'Empty slot',
-    lives: (title, floor) => `This species lives in the room “${title}”, on the floor “${floor}”.`,
-    spot: 'How to spot it',
-    caught: (n, par, floor, title) =>
-      `${edits(n)}${par === null ? '.' : `, ${par} would have done.`} Caught in ${lower(floor)}, room “${title}”.`,
-    again: 'Go back to this room', hunt: 'Go and find it', locked: 'Floor still locked',
   },
 }

@@ -1,11 +1,11 @@
-import { beats, qualityOf, type Capture } from './captures'
 import { patchBetween } from './patch'
-import { parOf, ROOMS, type Room, type RoomId } from './rooms'
+import { ROOMS, type Room, type RoomId } from './rooms'
 import { compileRoom, runAll } from './runner'
 
 /** Ce qui voyage d'un appareil à l'autre. Le son, la vitesse et la langue restent propres à chacun. */
 export interface Progress {
-  captures: Record<string, Capture>
+  /** Salles résolues. */
+  solved: Record<string, true>
   /** Programmes modifiés par le joueur. */
   sources: Record<string, string>
   openAll: boolean
@@ -13,8 +13,8 @@ export interface Progress {
 
 /** Différences ligne à ligne : n garde n lignes, −n en saute n, un texte s'insère. */
 type Delta = (number | string)[]
-/** Une salle sur le fil : [retouches, instructions] de la capture, puis [empreinte, différences] du programme. */
-type WireRoom = [capture: [number, number] | 0, program: [number, Delta] | 0]
+/** Une salle sur le fil : 1 si elle est résolue ([retouches, instructions] dans les anciens liens), puis [empreinte, différences] du programme. */
+type WireRoom = [solved: 1 | 0, program: [number, Delta] | 0]
 type Wire = [openAll: 0 | 1, rooms: Record<string, WireRoom>]
 
 /** Au-delà, un lien est refusé : quelques lettres bien choisies pourraient sinon se décompresser en gigaoctets. */
@@ -85,10 +85,10 @@ async function pack(progress: Progress): Promise<string | null> {
   const rooms: Wire[1] = {}
   const edited = new Set(programsOf(progress))
   for (const room of ROOMS) {
-    const capture = progress.captures[room.id]
-    if (!capture && !edited.has(room)) continue
+    const solved = progress.solved[room.id]
+    if (!solved && !edited.has(room)) continue
     rooms[room.id] = [
-      capture ? [capture.patch, capture.cycles] : 0,
+      solved ? 1 : 0,
       edited.has(room) ? [fingerprint(room.broken), diff(room.broken, progress.sources[room.id])] : 0,
     ]
   }
@@ -124,15 +124,12 @@ export async function decode(code: string): Promise<Progress> {
   const wire: unknown = JSON.parse(await through(packed, new DecompressionStream('deflate'), guard).text())
   if (!Array.isArray(wire) || typeof wire[1] !== 'object' || wire[1] === null) throw new TypeError('partie illisible')
 
-  const progress: Progress = { captures: {}, sources: {}, openAll: wire[0] === 1 }
+  const progress: Progress = { solved: {}, sources: {}, openAll: wire[0] === 1 }
   for (const room of ROOMS) {
     const entry: unknown = wire[1][room.id]
     if (!Array.isArray(entry)) continue
-    const [capture, program] = entry
-    if (Array.isArray(capture) && isCount(capture[0]) && isCount(capture[1])) {
-      const [patch, cycles] = capture
-      progress.captures[room.id] = { patch, cycles, quality: qualityOf(patch, parOf(room)) }
-    }
+    const [solved, program] = entry
+    if (solved === 1 || (Array.isArray(solved) && isCount(solved[0]) && isCount(solved[1]))) progress.solved[room.id] = true
     if (Array.isArray(program) && program[0] === fingerprint(room.broken) && isDelta(program[1])) {
       progress.sources[room.id] = apply(room.broken, program[1])
     }
@@ -155,15 +152,15 @@ export interface Merge {
   replaced: RoomId[]
 }
 
-/** Ajoute une partie à une autre. Dans chaque salle, le meilleur résultat reste ; à égalité, celui du joueur. */
+/** Ajoute une partie à une autre. Une salle résolue le reste ; entre deux programmes, le meilleur gagne et, à égalité, celui du joueur. */
 export function merge(mine: Progress, theirs: Progress): Merge {
-  const captures = { ...mine.captures }
+  const solved = { ...mine.solved }
   const sources = { ...mine.sources }
   const replaced: RoomId[] = []
   let changed = theirs.openAll && !mine.openAll
   for (const { id } of ROOMS) {
-    if (!theirs.captures[id] || !beats(theirs.captures[id], captures[id])) continue
-    captures[id] = theirs.captures[id]
+    if (!theirs.solved[id] || solved[id]) continue
+    solved[id] = true
     changed = true
   }
   const edited = new Set(programsOf(mine))
@@ -177,5 +174,5 @@ export function merge(mine: Progress, theirs: Progress): Merge {
     sources[room.id] = other
     changed = true
   }
-  return { progress: { captures, sources, openAll: mine.openAll || theirs.openAll }, changed, replaced }
+  return { progress: { solved, sources, openAll: mine.openAll || theirs.openAll }, changed, replaced }
 }
