@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/harkham/Debugeon/compare/v0.3.0...v0.4.0) (2026-12-25)
+
+
+### Nouveautés
+
+* ajoute la liste des salles, le retour à l'accueil et la reprise d'une partie par lien ([#7](https://github.com/harkham/Debugeon/issues/7)) ([8f0095c](https://github.com/harkham/Debugeon/commit/8f0095cf8060e72c2202e69c83e32e46b26e5383))
+
 ## [0.3.0](https://github.com/harkham/Debugeon/compare/v0.2.0...v0.3.0) (2026-12-25)
 
 
