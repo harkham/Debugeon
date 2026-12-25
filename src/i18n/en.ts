@@ -191,13 +191,14 @@ export const en: Texts = {
     typed: (name, type) => `${name}: ${type}`, returns: (type) => `Returns: ${type}.`,
     global: 'Variable of the program, visible everywhere.', local: 'Variable local to this block.',
   },
+  guide: { open: 'Docs', about: 'Everything you can write in Elytra', close: 'Close' },
   inspector: {
     label: 'Inspector', variables: 'Variables', spells: 'Spells', compiler: 'Compiler',
     idle: 'Run the program: the value of each variable will show up here, step by step.',
     program: 'program', call: (n) => `call ${n}`, noVariable: 'no variables', said: 'Cobble said',
     standard: 'Lists and numbers', memoTitle: 'Elytra cheat sheet',
     memo: `let x = 3               # create a variable
-x = x + 1               # change it (or x += 1)
+x = x + 1               # change it (or x += 1, or x++)
 if x > 3 { … } else { … }
 while x < 9 { … }
 for i in 0..5 { … }     # 0, 1, 2, 3, 4

@@ -198,13 +198,15 @@ export const fr = {
     typed: (name: string, type: string) => `${name} : ${type}`, returns: (type: string) => `Renvoie : ${type}.`,
     global: 'Variable du programme, visible partout.', local: 'Variable locale à ce bloc.',
   },
+  /** La doc du langage, dont le contenu est dans docs/. */
+  guide: { open: 'Doc', about: 'Tout ce que l’on peut écrire en Elytra', close: 'Fermer' },
   inspector: {
     label: 'Inspecteur', variables: 'Variables', spells: 'Sorts', compiler: 'Compilateur',
     idle: 'Lance le programme : la valeur de chaque variable s’affichera ici, pas après pas.',
     program: 'programme', call: (n: number) => `appel ${n}`, noVariable: 'aucune variable', said: 'Pavé a dit',
     standard: 'Listes et nombres', memoTitle: 'Aide-mémoire d’Elytra',
     memo: `let x = 3               # créer une variable
-x = x + 1               # la modifier (ou x += 1)
+x = x + 1               # la modifier (ou x += 1, ou x++)
 if x > 3 { … } else { … }
 while x < 9 { … }
 for i in 0..5 { … }     # 0, 1, 2, 3, 4

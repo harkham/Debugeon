@@ -6,7 +6,7 @@
 
 Un jeu de réflexion où chaque salle est un programme buggé. Pavé, un petit golem, exécute le programme sous tes yeux. À toi de voir où il se trompe, et de le réparer avec le moins de retouches possible.
 
-Les programmes sont écrits en **Elytra**, un langage créé pour le jeu, avec son propre compilateur et sa propre machine virtuelle.
+Les programmes sont écrits en **Elytra**, un langage créé pour le jeu, avec son propre compilateur et sa propre machine virtuelle. La [doc du langage](docs/elytra.fr.md) le décrit en entier.
 
 ```
 let turns = 0
@@ -62,7 +62,7 @@ Quelques points qui valent le détour :
 - **Types** (`checker.ts`) : inférence par unification. On n'écrit jamais un type, mais `add([1], true)` est refusé avant l'exécution.
 - **Boucles infinies prouvées** (`vm.ts`) : la VM et la salle sont déterministes. Si l'état complet se répète à l'identique au même endroit, la boucle ne peut pas finir. Le jeu l'annonce comme une preuve, avec la période. Les boucles qui divergent sans se répéter sont arrêtées par une limite d'instructions.
 - **Voyage dans le temps** (`runner.ts`, `player.ts`) : l'exécution est calculée d'un coup et enregistrée. La scène se déduit de deux nombres, le pas et son avancement, ce qui permet de défiler dans les deux sens.
-- **Retouches** (`patch.ts`) : distance d'édition entre deux suites de jetons. Espaces et commentaires ne comptent pas, et `x = x + 1` pèse autant que `x += 1`.
+- **Retouches** (`patch.ts`) : distance d'édition entre deux suites de jetons. Espaces et commentaires ne comptent pas, et `x = x + 1` pèse autant que `x += 1` ou `x++`.
 - **Une partie dans un lien** (`save.ts`) : seules les lignes modifiées sont écrites, puis compressées. Une partie terminée, programmes compris, tient en 550 caractères environ. Elle se place après le `#`, donc n'arrive jamais au serveur. Un lien peut venir de n'importe qui : il est vérifié, sa taille est limitée, et rien n'est ajouté sans accord.
 - **Inspecteur** : l'onglet Compilateur montre les jetons, l'arbre et le bytecode. Survoler un élément éclaire le code dont il vient.
 
