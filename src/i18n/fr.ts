@@ -199,6 +199,7 @@ export const fr = {
     leave: 'Remonter',
     trials: 'Épreuves', trial: (n: number) => `Épreuve ${n}`, passed: ', réussie', failed: ', échouée',
     hint: 'Demander un indice', nextHint: 'Un indice plus précis',
+    hideHints: 'Masquer les indices', showHints: (n: number) => `Revoir les indices (${n})`,
     crystals: 'Cristaux', oil: 'Huile', target: 'Nombre cherché', reads: 'Lectures restantes',
     notAll: (passed: number, failing: number) => `Épreuve ${passed} réussie, mais pas l’épreuve ${failing}.`,
     sameProgram: 'Le même programme doit convenir à toutes les salles.', seeTrial: (n: number) => `Voir l’épreuve ${n}`,

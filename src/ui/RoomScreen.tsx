@@ -103,8 +103,14 @@ function Brief({ index }: { index: number }) {
   const variant = useGame((s) => s.variant)
   const seen = useGame((s) => s.seen)
   const list = useRef<HTMLOListElement>(null)
+  // Les indices recouvrent une partie de la scène : on peut les replier sans les perdre.
+  const [open, setOpen] = useState(true)
+  const ask = () => {
+    setOpen(true)
+    actions.hint()
+  }
   // Sur téléphone, les indices défilent un par un : on amène le nouveau.
-  useEffect(() => void list.current?.lastElementChild?.scrollIntoView({ block: 'nearest', inline: 'start' }), [hints])
+  useEffect(() => void list.current?.lastElementChild?.scrollIntoView({ block: 'nearest', inline: 'start' }), [hints, open])
   return (
     <section className="brief">
       <h1>{title}</h1>
@@ -119,10 +125,13 @@ function Brief({ index }: { index: number }) {
           ))}
         </div>
       )}
+      <div className="hint-actions">
+        {hints > 0 && <button className="link more" onClick={() => setOpen(!open)}>{open ? t.room.hideHints : t.room.showHints(hints)}</button>}
+        {hints < 3 && <button className={`link ${hints > 0 ? 'more' : ''}`} onClick={ask}>{hints === 0 ? t.room.hint : t.room.nextHint}</button>}
+      </div>
       <ol className="hints" aria-live="polite" ref={list}>
-        {all.slice(0, hints).map((hint, i) => <li key={i}><Prose>{hint}</Prose></li>)}
+        {open && all.slice(0, hints).map((hint, i) => <li key={i}><Prose>{hint}</Prose></li>)}
       </ol>
-      {hints < 3 && <button className={`link ${hints > 0 ? 'more' : ''}`} onClick={actions.hint}>{hints === 0 ? t.room.hint : t.room.nextHint}</button>}
     </section>
   )
 }

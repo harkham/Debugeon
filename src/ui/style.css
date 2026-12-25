@@ -140,6 +140,7 @@ code { font-weight: 600; }
 .brief .link { font-size: 0.95rem; }
 .hints li { padding: 0.45rem 0.9rem 0.5rem 0.8rem; background: var(--bench); color: var(--text); border-radius: 7px; border-left: 4px solid var(--lamp); margin-bottom: 0.45rem; font-size: 0.95rem; width: fit-content; max-width: 28rem; animation: appear 0.3s ease-out; }
 .brief .more { background: var(--bench); color: var(--text); padding: 0.25rem 0.8rem 0.35rem; border-radius: 7px; }
+.hint-actions { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.45rem; }
 .trials { display: flex; gap: 0.4rem; margin-bottom: 0.7rem; }
 .trial { padding: 0.2rem 0.65rem 0.25rem; border: 1.5px solid color-mix(in oklab, var(--ink) 45%, transparent); border-radius: 6px; font-size: 0.92rem; }
 .trial[aria-pressed='true'] { background: var(--bench); color: var(--text); border-color: var(--bench); font-weight: 650; }

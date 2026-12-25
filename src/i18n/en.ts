@@ -187,6 +187,7 @@ export const en: Texts = {
     leave: 'Go back up',
     trials: 'Trials', trial: (n) => `Trial ${n}`, passed: ', passed', failed: ', failed',
     hint: 'Ask for a hint', nextHint: 'A more precise hint',
+    hideHints: 'Hide hints', showHints: (n) => `Show hints (${n})`,
     crystals: 'Crystals', oil: 'Oil', target: 'Target number', reads: 'Reads left',
     notAll: (passed, failing) => `Trial ${passed} passed, but not trial ${failing}.`,
     sameProgram: 'The same program has to fit every room.', seeTrial: (n) => `See trial ${n}`,
