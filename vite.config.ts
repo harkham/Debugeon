@@ -3,13 +3,12 @@ import react from '@vitejs/plugin-react'
 import { defineConfig } from 'vitest/config'
 import pkg from './package.json' with { type: 'json' }
 
-/** Commit court, suivi de « + » si des fichiers suivis par Git ont changé depuis. Vide hors d'un dépôt. */
+/** Commit du build, vide hors d'un dépôt. La mise en ligne peut partir d'un tag plus récent que le push qui l'a lancée : Git passe avant GITHUB_SHA. */
 function commit(): string {
   try {
-    const args = ['describe', '--always', '--exclude=*', '--abbrev=7', '--dirty=+']
-    return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim()
+    return execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).slice(0, 7)
   } catch {
-    return ''
+    return (process.env.GITHUB_SHA ?? '').slice(0, 7)
   }
 }
 

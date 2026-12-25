@@ -1,34 +1,39 @@
-name: Commits
+name: Messages de commit
 
+# Le prochain numéro de version se calcule à partir de ces messages : on les contrôle.
+# Dans son propre fichier : modifier un titre ne doit ni lancer ni sauter les tests.
 on:
   pull_request:
-    types: [opened, reopened, synchronize, edited]
+    types: [opened, synchronize, reopened, edited]
 
 permissions:
   contents: read
 
+concurrency:
+  group: commits-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   messages:
-    name: Messages de commit
+    name: Conventional Commits
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
-          persist-credentials: false
-
-      - name: Vérifier le titre de la PR et ses commits
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Vérifier chaque commit
+        run: pnpm commitlint --from "$FROM" --to "$TO" --verbose
+        env:
+          FROM: ${{ github.event.pull_request.base.sha }}
+          TO: ${{ github.event.pull_request.head.sha }}
+      # « Squash and merge » fait du titre le message du commit.
+      - name: Vérifier le titre
+        run: printf '%s\n' "$TITLE" | pnpm commitlint --verbose
         env:
           TITLE: ${{ github.event.pull_request.title }}
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
-        run: |
-          status=0
-          # Une fusion « squash » fait du titre de la PR le message du commit.
-          echo "$TITLE" | .githooks/commit-msg /dev/stdin || status=1
-          commits=$(git rev-list --no-merges "$BASE..$HEAD")
-          for sha in $commits; do
-            git log -1 --format=%B "$sha" | .githooks/commit-msg /dev/stdin || status=1
-          done
-          exit $status
