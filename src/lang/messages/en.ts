@@ -55,6 +55,7 @@ export const en: Messages = {
     strayElse: note('This `else` doesn’t belong to any `if`.', '`else` goes right after the closing brace of an `if`.'),
     nestedFunction: note('A function has to be defined outside any block.', 'Move it to the top level of the program.'),
     notAssignable: note('You can’t assign a value to this expression.', 'To compare, you write `==`.'),
+    misplacedStep: (op) => note(`${c(op)} goes right after a variable, on its own line.`, `For example: ${c(`x${op}`)}. It changes the variable, but doesn’t give a value.`),
     singleEqual: note('A single `=` changes a variable, it doesn’t compare.', 'To compare, you write `==`.'),
   },
 

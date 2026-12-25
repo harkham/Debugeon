@@ -177,7 +177,7 @@ class FunctionCompiler {
       }
       case 'assign': {
         this.stop(s.span)
-        const op = s.op === '+=' ? 'ADD' : s.op === '-=' ? 'SUB' : null
+        const op = s.op === '=' ? null : s.op[0] === '+' ? 'ADD' : 'SUB'
         if (s.target.kind === 'name') {
           const variable = this.shared.variables.get(s.target)!
           if (op) this.load(variable, s.target.span)

@@ -4,6 +4,7 @@ import { limitOf, ROOMS } from '../game/rooms'
 import { actions, useGame, useTexts } from '../game/store'
 import type { WorldEvent } from '../game/world'
 import { Editor } from './Editor'
+import { Guide } from './Guide'
 import { Inspector } from './Inspector'
 import { LanguageButton, SoundButton } from './Menu'
 import { Prose } from './Prose'
@@ -17,11 +18,17 @@ export function RoomScreen({ index }: { index: number }) {
   const region = useSceneRegion()
   const bubble = useRef<HTMLDivElement>(null)
   const [wide, setWide] = useState(false)
+  const [guide, setGuide] = useState(false)
   const run = useGame((s) => s.runs?.[s.variant] ?? null)
   const step = useGame((s) => s.step)
   const status = useGame((s) => s.status)
   const showVictory = useGame((s) => s.showVictory)
   const drag = useRef<{ x: number; y: number } | null>(null)
+
+  // Au lancement, la doc s'efface : elle cacherait Pavé. Rouverte, elle reprend où on l'avait laissée.
+  useEffect(() => {
+    if (status === 'playing') setGuide(false)
+  }, [status])
 
   // Une parole reste affichée quelques pas, le temps d'être lue.
   const speech = useMemo(() => {
@@ -84,12 +91,13 @@ export function RoomScreen({ index }: { index: number }) {
         <Report />
       </div>
       <div className="workbench">
-        <EditorHeader index={index} />
+        <EditorHeader index={index} guide={guide} onGuide={() => setGuide(!guide)} />
         <Transport />
         <Editor />
         <Problems />
         <Inspector onExpand={setWide} />
       </div>
+      <Guide open={guide} onClose={() => setGuide(false)} />
       {showVictory && <Victory index={index} />}
     </main>
   )
@@ -251,7 +259,7 @@ function Transport() {
   )
 }
 
-function EditorHeader({ index }: { index: number }) {
+function EditorHeader({ index, guide, onGuide }: { index: number; guide: boolean; onGuide: () => void }) {
   const t = useTexts()
   const patch = useGame((s) => s.patch.size)
   const room = ROOMS[index]
@@ -263,6 +271,7 @@ function EditorHeader({ index }: { index: number }) {
         {t.editor.patch(patch, limit)}
       </p>
       <button className="link" disabled={patch === 0} onClick={actions.reset}>{t.editor.reset}</button>
+      <button className="slab" aria-pressed={guide} title={t.guide.about} onClick={onGuide}>{t.guide.open}</button>
     </header>
   )
 }

@@ -129,7 +129,7 @@ code { font-weight: 600; }
 
 /* ── Salle ─────────────────────────────────────────────── */
 .room-screen { height: 100%; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(27rem, 38vw, 40rem); }
-.room-stage { position: relative; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); padding: 1.25rem 1.5rem 0; min-width: 0; }
+.room-stage { grid-area: 1 / 1; position: relative; display: grid; grid-template: auto auto minmax(0, 1fr) auto / minmax(0, 1fr); padding: 1.25rem 1.5rem 0; min-width: 0; }
 .scene-space { position: absolute; inset: 13rem 0.5rem 1.2rem; touch-action: none; cursor: grab; }
 .scene-space:active { cursor: grabbing; }
 .room-header { display: flex; gap: 0.6rem; z-index: 1; justify-self: start; }
@@ -300,6 +300,31 @@ code { font-weight: 600; }
 .bytecode tr.active { background: var(--lamp); scroll-margin: 4.5rem 0 2rem; }
 .bytecode tr.active td { color: var(--lamp-ink); }
 
+/* ── Doc du langage ────────────────────────────────────── */
+/* Posée sur la scène, contre le code, qui reste lisible et modifiable. */
+.guide { grid-area: 1 / 1; position: relative; z-index: 3; justify-self: end; margin: 0; border: 0; padding: 0; width: min(38rem, 100%); max-width: none; height: 100%; max-height: none; background: var(--bench-raised); color: var(--text); }
+.guide[open] { display: grid; grid-template-rows: auto minmax(0, 1fr); animation: appear 0.25s ease-out; }
+.guide header { display: flex; align-items: center; justify-content: space-between; padding: 1rem 1.25rem 0.6rem; }
+.guide h2 { font-family: var(--display); font-size: 2.2rem; font-weight: 600; line-height: 1; }
+.guide-body { overflow: auto; overscroll-behavior: contain; padding: 0 1.25rem 2rem; scrollbar-width: thin; scrollbar-color: var(--bench-line) transparent; }
+.guide-body > p { margin-bottom: 0.7rem; }
+.guide details { border-top: 1px solid var(--bench-line); }
+.guide details[open] { padding-bottom: 1.1rem; }
+.guide summary { padding: 0.55rem 0; cursor: pointer; }
+.guide summary:focus-visible { outline-offset: -3px; }
+.guide summary::marker { color: var(--text-soft); }
+.guide summary h3 { display: inline; margin-left: 0.3rem; font-size: 1.05rem; }
+.guide details > * + * { margin-top: 0.7rem; }
+.guide details > summary + * { margin-top: 0.1rem; }
+.guide .code { background: var(--bench); border-radius: 8px; padding: 0.6rem 0; }
+.guide ul { display: grid; gap: 0.35rem; padding-left: 1.1rem; list-style: disc; }
+.guide li::marker { color: var(--text-soft); }
+.guide code { color: #ffd98a; }
+.guide table { width: 100%; border-collapse: collapse; font-size: 0.93rem; }
+.guide :is(th, td) { padding: 0.35rem 0.8rem 0.4rem 0; text-align: left; vertical-align: top; }
+.guide th { color: var(--text-soft); font-weight: 500; }
+.guide td { border-top: 1px solid var(--bench-line); }
+
 /* ── Fenêtres ──────────────────────────────────────────── */
 .sheet { margin: auto; border: 0; padding: 0; width: min(60rem, 94vw); max-height: 94vh; overflow: auto; border-radius: 12px; background: var(--bench); color: var(--text); }
 .sheet[open] { display: grid; grid-template-columns: 1fr 1.1fr; animation: lift 0.45s cubic-bezier(0.2, 1.2, 0.4, 1); }
@@ -334,6 +359,7 @@ code { font-weight: 600; }
 }
 @media (max-width: 1180px) {
   .play { min-width: 0; }
+  .editor-header h2 { display: none; }
 }
 @media (max-width: 900px), (max-height: 560px) {
   body { overflow: auto; }
@@ -371,6 +397,7 @@ code { font-weight: 600; }
   .cm-editor { font-size: 1rem; }
   .speeds, .transport .icon:nth-of-type(2) { display: none; }
   .sheet[open] { grid-template-columns: 1fr; }
+  .guide { position: fixed; inset: 0; z-index: 4; width: 100%; height: 100%; }
   .tray { min-height: 0; padding: 1.4rem; }
   .tray svg { max-height: 30vh; }
   .sheet-copy { padding: 1.4rem; }

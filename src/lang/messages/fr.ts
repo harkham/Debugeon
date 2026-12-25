@@ -63,6 +63,7 @@ export const fr = {
     strayElse: note('Ce `else` n’est rattaché à aucun `if`.', '`else` se place juste après l’accolade fermante d’un `if`.'),
     nestedFunction: note('Une fonction se définit hors de tout bloc.', 'Déplace-la au premier niveau du programme.'),
     notAssignable: note('On ne peut pas affecter une valeur à cette expression.', 'Pour comparer, on écrit `==`.'),
+    misplacedStep: (op: string) => note(`${c(op)} s’écrit juste après une variable, seul sur sa ligne.`, `Par exemple : ${c(`x${op}`)}. Il change la variable, mais ne donne pas de valeur.`),
     singleEqual: note('Un seul `=` change une variable, il ne compare pas.', 'Pour comparer, on écrit `==`.'),
   },
 

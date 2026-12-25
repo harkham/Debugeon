@@ -6,7 +6,7 @@
 
 A puzzle game where every room is a buggy program. Cobble, a small golem, runs the program before your eyes. Spot where it goes wrong, and repair it with as few edits as possible.
 
-The programs are written in **Elytra**, a language made for the game, with its own compiler and its own virtual machine.
+The programs are written in **Elytra**, a language made for the game, with its own compiler and its own virtual machine. The [language guide](docs/elytra.md) covers all of it.
 
 ```
 let turns = 0
@@ -62,7 +62,7 @@ A few parts worth a look:
 - **Types** (`checker.ts`): inference by unification. You never write a type, yet `add([1], true)` is rejected before the program runs.
 - **Proven infinite loops** (`vm.ts`): the VM and the room are deterministic. If the complete state comes back identical at the same place, the loop can't end. The game reports it as a proof, with the period. Loops that diverge without repeating are stopped by an instruction limit.
 - **Time travel** (`runner.ts`, `player.ts`): a run is computed in one go and recorded. The scene derives from two numbers, the step and how far along it is, so you can scrub both ways.
-- **Edits** (`patch.ts`): edit distance between two token sequences. Spaces and comments don't count, and `x = x + 1` weighs the same as `x += 1`.
+- **Edits** (`patch.ts`): edit distance between two token sequences. Spaces and comments don't count, and `x = x + 1` weighs the same as `x += 1` or `x++`.
 - **A game in a link** (`save.ts`): only the lines you changed are stored, then compressed. A finished game, programs included, fits in about 550 characters. It sits after the `#`, so it never reaches the server. A link can come from anyone: it is checked, size-limited, and nothing is added without your consent.
 - **Inspector**: the Compiler tab shows the tokens, the tree and the bytecode. Hovering an element lights up the code it comes from.
 

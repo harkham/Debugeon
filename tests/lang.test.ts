@@ -75,6 +75,14 @@ describe('instructions', () => {
   it('le compteur caché protège la boucle', () => {
     expect(output('for i in 0..3 { say(i)\n i = 0 }')).toEqual(['0', '1', '2'])
   })
+  it('++ et -- ajoutent et enlèvent 1', () => {
+    expect(output('let x = 5\nx++\nx ++ # note\nsay(x)\nif true { x-- }\nx--\nsay(x)')).toEqual(['7', '5'])
+    expect(output('let l = [1, 2]\nl[0]++\nl[size(l) - 1]--\nsay(l)')).toEqual(['[2, 1]'])
+    expect(output('function f() { let n = 0\n n++\n return n }\nsay(f())')).toEqual(['1'])
+  })
+  it('devant une valeur, -- reste deux signes moins', () => {
+    expect(output('let x = 5\nsay(5--1, x--1, x - -x, x -- (1), 5---1)')).toEqual(['6 6 10 6 4'])
+  })
   it('masque une variable dans un bloc', () => {
     expect(output('let t = 1\nif true { let t = t + 1\n say(t) }\nsay(t)')).toEqual(['2', '1'])
   })
@@ -114,6 +122,14 @@ describe('diagnostics', () => {
     ['}', 'E106'],
     ['if true { function f() { } }', 'E107'],
     ['var x = 1', 'E108'],
+    ['let x = 1\nsay(x++)', 'E109'],
+    ['let x = 1\nsay(x--)', 'E109'],
+    ['let x = 1\nlet y = x++', 'E109'],
+    ['let x = 1\nwhile x-- { }', 'E109'],
+    ['let x = 1\nif x++ > 2 { }', 'E109'],
+    ['let x = 1\n++x', 'E109'],
+    ['5++', 'E109'],
+    ['let x = true\nx++', 'E203'],
     ['if true { } elif false { }', 'E108'],
     ['say(1 & 2)', 'E001'],
     ['say("oops)', 'E002'],
