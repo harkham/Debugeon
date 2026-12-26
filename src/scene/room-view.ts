@@ -5,12 +5,12 @@ import {
 } from 'three'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import type { Room } from '../game/rooms'
+import type { Place } from '../game/rooms'
 import { initialState, parseLayout, type Layout, type WorldEvent, type WorldState } from '../game/world'
 import { showValue } from '../lang/values'
 import { Golem, type Mood } from './golem'
 import { stone, type Abyss } from './materials'
-import { PALETTES, type Palette } from './palette'
+import { paletteOf, type Palette } from './palette'
 import { bell, clamp01, easeOut, easeOutBack, glowTexture, labelTexture, lerp, random, smooth } from './util'
 
 const TILE = new RoundedBoxGeometry(0.95, 0.3, 0.95, 3, 0.045)
@@ -87,10 +87,10 @@ export class RoomView {
   private exitGlow: MeshBasicMaterial[] = []
   private flames: { sprite: Sprite; phase: number }[] = []
 
-  constructor(readonly room: Room, readonly index: number, variant: number) {
+  constructor(room: Place, readonly index: number, variant: number) {
     this.layout = parseLayout(room.variants[variant])
     this.rest = initialState(this.layout)
-    this.palette = PALETTES[room.floor]
+    this.palette = paletteOf(room.floor)
     this.abyss = { uBase: { value: 0 } }
     this.size = { width: this.layout.width, depth: this.layout.height }
     this.offset = new Vector3(-(this.layout.width - 1) / 2, 0, -(this.layout.height - 1) / 2)
@@ -189,10 +189,10 @@ export class RoomView {
           const broken = rnd() < 0.4
           const h = broken ? 0.7 + rnd() * 0.35 : 1.75
           put(bricks, p.x, 0.09, p.z, 0.78, 0.18, 0.78, color(palette.cap))
-          put(shafts, p.x, 0.18 + h / 2, p.z, 1, h, 1, color(palette.floor))
+          put(shafts, p.x, 0.18 + h / 2, p.z, 1, h, 1, color(palette.shaft ?? palette.floor))
           if (broken) {
             grass(p.x, 0.18 + h, p.z)
-            put(bricks, p.x + 0.3, 0.1, p.z + 0.33, 0.24, 0.2, 0.22, color(palette.floor), rnd() * 3)
+            put(bricks, p.x + 0.3, 0.1, p.z + 0.33, 0.24, 0.2, 0.22, color(palette.shaft ?? palette.floor), rnd() * 3)
           } else {
             put(bricks, p.x, 0.18 + h + 0.05, p.z, 0.74, 0.12, 0.74, color(palette.cap))
             put(bricks, p.x, 0.18 + h + 0.17, p.z, 0.9, 0.14, 0.9, color(palette.cap))
@@ -274,7 +274,7 @@ export class RoomView {
     this.instances(BRICK, grained(1.2), bricks)
     this.instances(ROCK, grained(1.4), rocks)
     this.instances(SHAFT, grained(1), shafts)
-    const glowing = this.room.floor === 3 ? { emissive: palette.leaf, emissiveIntensity: 0.35 } : {}
+    const glowing = palette.leafGlow ? { emissive: palette.leaf, emissiveIntensity: palette.leafGlow } : {}
     this.instances(LEAF, grained(1.6, { flatShading: true, ...glowing }), leaves)
     this.instances(BLADE, grained(0.6, glowing), blades)
 

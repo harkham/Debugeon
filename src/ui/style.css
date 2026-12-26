@@ -33,6 +33,15 @@
   --slab: #fff0c2; --slab-edge: #d59a55; --slab-ink: #4c1c0f; --board: #fbeabf; --text: #fff1dd; --text-soft: #dfb298;
 }
 :root[data-floor='3'] {
+  --ink: #0b2340; --ink-low: #eef8ff; --ink-soft: #173a60; --sky: #7fb9de; --void: #1f4a7a; --bench: #0c2542; --bench-raised: #143459; --bench-line: #2b5583;
+  --slab: #f0f8fd; --slab-edge: #93b8d3; --slab-ink: #123252; --board: #e3f1fa; --text: #eaf5fd; --text-soft: #a5c3dc;
+}
+/* Dehors, au petit matin. */
+:root[data-floor='-1'] {
+  --ink: #12304a; --ink-low: #4a2c16; --ink-soft: #27506f; --sky: #8fcdf0; --void: #ffdcb4; --bench: #17334a; --bench-raised: #214461; --bench-line: #3a627f;
+  --slab: #fffaf0; --slab-edge: #cdb896; --slab-ink: #2b3a48; --board: #fff3df; --text: #f3f8fb; --text-soft: #b3cad9;
+}
+:root[data-floor='4'] {
   --ink: #efeaff; --ink-low: #efeaff; --ink-soft: #c4bdf2; --sky: #4a45a6; --void: #100c30; --bench: #0f0b2a; --bench-raised: #1c173f; --bench-line: #3a3370;
   --slab: #d5d0ff; --slab-edge: #7d74cf; --slab-ink: #1c1549; --board: #dcd8fb; --text: #eeebff; --text-soft: #aba3dd;
 }
@@ -191,6 +200,25 @@ code { font-weight: 600; }
 .editor { grid-row: 3; }
 .problems { grid-row: 4; }
 .inspector { grid-row: 5; }
+
+/* ── La sortie ─────────────────────────────────────────── */
+.ending { height: 100%; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr) clamp(24rem, 34vw, 34rem); }
+.ending-stage { position: relative; display: grid; grid-template-rows: auto auto minmax(0, 1fr); padding: 1.25rem 1.5rem 0; min-width: 0; }
+.ending-copy { max-width: 34rem; margin-top: 1.6rem; z-index: 1; }
+/* Pendant la remontée, les étages passent derrière le texte : il attend l'arrivée. */
+.ending-copy { transition: opacity 0.8s; }
+.climbing .ending-copy { opacity: 0; visibility: hidden; }
+.ending-copy h1 { font-size: clamp(3rem, 6vw, 5.25rem); }
+.ending-copy p { margin: 1rem 0 1.3rem; font-size: 1.1rem; }
+.ending-scene { min-height: 0; margin: 0 -1rem 1rem; }
+.ending-bench { z-index: 1; background: var(--bench); color: var(--text); overflow: auto; padding: 1.4rem 1.5rem 2rem; scrollbar-width: thin; scrollbar-color: var(--bench-line) transparent; }
+.ending-bench figure { margin-bottom: 1.6rem; }
+.ending-bench .code { background: var(--bench-raised); border-radius: 8px; padding: 0.7rem 0; }
+.ending-bench figcaption { margin-top: 0.5rem; color: var(--text-soft); font-size: 0.9rem; }
+.ending-bench h2 { font-family: var(--display); font-size: 2.1rem; font-weight: 600; line-height: 1; margin-bottom: 0.4rem; }
+.learned li { padding: 0.65rem 0 0.7rem; border-top: 1px solid var(--bench-line); }
+.learned li:first-child { margin-top: 0.8rem; }
+.learned p { color: var(--text-soft); font-size: 0.93rem; }
 
 /* ── Établi ────────────────────────────────────────────── */
 .workbench { grid-area: 1 / 2; background: var(--bench); color: var(--text); display: grid; grid-template-rows: auto auto minmax(0, 1.5fr) auto minmax(0, 1fr); min-height: 0; min-width: 0; position: relative; transition: background 0.8s; }
@@ -411,6 +439,10 @@ code { font-weight: 600; }
   .map-screen .saved-note { display: none; }
   .map-screen { touch-action: none; }
   .depth button > span:first-child { display: none; }
+  .ending { height: auto; min-height: 100%; grid-template: auto auto / minmax(0, 1fr); }
+  .ending-stage { grid-template-rows: auto auto minmax(16rem, 42vh); padding: 1rem 1rem 0; }
+  .ending-copy { margin-top: 1rem; }
+  .ending-bench { padding-inline: 1rem; }
   .room-screen { height: auto; min-height: 100%; grid-template: auto auto / minmax(0, 1fr); }
   .room-stage { min-height: min(74vh, 44rem); grid-template-rows: auto auto minmax(4rem, 1fr) auto; padding: 1rem 1rem 0.4rem; position: sticky; top: 0; }
   .brief { max-width: 100%; min-width: 0; }
@@ -467,6 +499,10 @@ code { font-weight: 600; }
   .room-label span { font-size: 0.8rem; }
   .room-stage { position: relative; min-height: calc(100dvh - 4.2rem); grid-template-rows: auto auto minmax(0, 1fr) auto; padding-right: 54%; }
   .scene-space { inset: 0.5rem 0 0.5rem 47%; }
+  .ending-stage { grid-template: auto minmax(0, 1fr) / repeat(2, minmax(0, 1fr)); min-height: 100dvh; }
+  .ending-copy h1 { font-size: 2.6rem; }
+  .ending-copy p { margin: 0.6rem 0 0.9rem; font-size: 1rem; }
+  .ending-scene { grid-area: 1 / 2 / 3 / 3; margin: 0 -0.5rem 0.5rem 0; }
   .report { position: absolute; right: 1rem; bottom: 0.6rem; max-width: 50%; margin: 0; align-items: end; }
   .sheet:not(.small-sheet)[open] { grid-template-columns: 1fr 1.6fr; }
   .tray svg { max-height: 60vh; }

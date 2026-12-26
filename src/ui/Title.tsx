@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { ROOMS } from '../game/rooms'
 import { compileRoom, runVariant } from '../game/runner'
-import { actions, nextRoom, useGame, useTexts } from '../game/store'
+import { actions, canLeave, nextRoom, useGame, useTexts } from '../game/store'
 import { Code } from './Code'
 import { Import } from './Import'
 import { LanguageButton } from './Menu'
@@ -40,6 +40,7 @@ export function Title({ step }: { step: number }) {
             <button className="slab primary" onClick={() => actions.go({ kind: 'map', floor: 0 })}>{t.title.start}</button>
           )}
           {started && <RoomsButton />}
+          {canLeave({ solved }) && <button className="slab" onClick={() => actions.go({ kind: 'end' })}>{t.ending.again}</button>}
           <LanguageButton full />
         </div>
         <div className="title-save">

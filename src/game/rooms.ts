@@ -5,20 +5,24 @@ import type { SpellId, Variant } from './world'
 export type Goal = 'exit' | 'sorted' | 'highest' | 'target'
 export type RoomId = keyof Texts['rooms']
 
-/** Une salle et son programme. Le titre, la consigne et les indices, qui se traduisent, sont dans i18n. */
-export interface Room {
-  id: RoomId
+/** Un lieu où un programme peut tourner. */
+export interface Place {
   floor: number
   goal: Goal
   spells: SpellId[]
   variants: Variant[]
+}
+
+/** Une salle et son programme. Le titre, la consigne et les indices, qui se traduisent, sont dans i18n. */
+export interface Room extends Place {
+  id: RoomId
   /** Programme livré au joueur, avec son bug. */
   broken: string
   /** Réparation de référence : son nombre de retouches est le maximum permis. */
   fixed: string
 }
 
-export const FLOOR_COUNT = 4
+export const FLOOR_COUNT = 5
 
 const WALK: SpellId[] = ['forward', 'turn', 'wall', 'arrived']
 const PICK: SpellId[] = ['crystal', 'grab']
@@ -132,6 +136,73 @@ while low < high {
   }
 }
 choose(low)
+`
+
+const swapped = `# Sweep the room row by row, back and forth.
+function tile(row, column) {
+  return row * width() + column
+}
+
+let rows = tiles() / width()
+for row in 0..rows {
+  for step in 0..width() {
+    let column = step
+    if row % 2 == 1 {
+      column = width() - 1 - step
+    }
+    # Cobble starts on the first tile.
+    if row + step > 0 {
+      go(tile(column, row))
+    }
+    if crystal() { grab() }
+  }
+}
+`
+
+const hasty = `# The tallest stone is the one no other rises above.
+function tallest(i) {
+  for j in 0..count() {
+    if read(j) > read(i) {
+      return false
+    } else {
+      return true
+    }
+  }
+  return true
+}
+
+for i in 0..count() {
+  if tallest(i) {
+    choose(i)
+    break
+  }
+}
+`
+
+const shared = `# Look for the exit, backing out of dead ends.
+let seen = [start()]
+let trail = seen
+let here = start()
+
+while here != goal() {
+  let next = -1
+  for tile in neighbors(here) {
+    if not contains(seen, tile) {
+      next = tile
+    }
+  }
+  if next == -1 {
+    # Dead end: go back one tile.
+    remove(trail, size(trail) - 1)
+    next = trail[size(trail) - 1]
+  } else {
+    add(seen, next)
+    add(trail, next)
+    mark(next)
+  }
+  go(next)
+  here = next
+}
 `
 
 const abyss = `# Walk to the crystal, then take as many steps back.
@@ -306,7 +377,39 @@ for stair in 0..4 {
     fixed: repair(bisect, ['low = middle\n', 'low = middle + 1\n']),
   },
   {
-    id: 'abyss', floor: 3, goal: 'exit', spells: [...WALK, ...PICK],
+    id: 'swapped', floor: 3, goal: 'exit', spells: ['tiles', 'width', 'go', ...PICK],
+    variants: [
+      { map: ['>.*', '*..', '.*X'] },
+      { map: ['>..*.', '.*..*', '*...X'] },
+      { map: ['>.*', '*..', '..*', '.*.', '*.X'] },
+    ],
+    broken: swapped,
+    fixed: repair(swapped, ['tile(column, row)', 'tile(row, column)']),
+  },
+  {
+    id: 'hasty', floor: 3, goal: 'highest', spells: ['count', 'read', 'choose'],
+    variants: [
+      { map: gallery(5), stelae: [8, 3, 1, 6, 4] },
+      { map: gallery(6), stelae: [2, 5, -1, 7, 9, 4] },
+      { map: gallery(6), stelae: [-6, -8, -3, -5, -1, -4] },
+    ],
+    broken: hasty,
+    fixed: repair(hasty, [` else {
+      return true
+    }`, '']),
+  },
+  {
+    id: 'shared', floor: 3, goal: 'exit', spells: GRAPH,
+    variants: [
+      { map: ['>.#o ', '#..# ', 'o#..E'] },
+      { map: ['>..#.', '#.#o.', '...#o', '.#...', 'o.#.E'] },
+      { map: ['#..o..', '>.#...', '#..#.#', '..#o..', '#....E'] },
+    ],
+    broken: shared,
+    fixed: repair(shared, ['trail = seen', 'trail = [start()]']),
+  },
+  {
+    id: 'abyss', floor: 4, goal: 'exit', spells: [...WALK, ...PICK],
     variants: [
       { map: ['#o# ##o#', '>E.....*', '.. #.. .', '#   o   '] },
       { map: ['#o###', '>E..*', '. #.o', '   . '] },
@@ -329,7 +432,7 @@ explore()
 `,
   },
   {
-    id: 'detour', floor: 3, goal: 'exit', spells: GRAPH,
+    id: 'detour', floor: 4, goal: 'exit', spells: GRAPH,
     variants: [
       { oil: 7, map: ['..o...', '.#..#.', '>..#..', '.#....', '...o.E'] },
       { oil: 8, map: ['..#...', '>...#.', '.#.o..', '.....#', '#.#..E'] },
@@ -338,7 +441,7 @@ explore()
     fixed: repair(detour, ['let tile = remove(waiting, size(waiting) - 1)', 'let tile = remove(waiting, 0)']),
   },
   {
-    id: 'queen', floor: 3, goal: 'exit', spells: ['tiles', 'width', 'cost', 'go'],
+    id: 'queen', floor: 4, goal: 'exit', spells: ['tiles', 'width', 'cost', 'go'],
     variants: [
       { oil: 10, map: ['>7892', '18951', '21276', '9813E'] },
       { oil: 8, map: ['>1392', '92185', '88129', '9931E'] },
@@ -347,6 +450,22 @@ explore()
     fixed: repair(queen, ['if t > w', 'if t >= w'], ['debt[t - 1] > best', 'debt[t - 1] < best'], ['remove(path, 0)', 'remove(path, size(path) - 1)']),
   },
 ]
+
+/** La sortie du donjon, montrée une fois la reine vaincue. Au-dessus du premier étage, sans rien à réparer. */
+export const EPILOGUE: Place & { program: string } = {
+  floor: -1, goal: 'exit', spells: [...WALK, ...PICK],
+  variants: [{ map: ['  o....o#', '#.......o', '>..*..*E.', '#........', '  ..o... '] }],
+  program: `# No bugs left. Off we go.
+while not arrived() {
+  forward()
+  if crystal() { grab() }
+}
+say("Daylight!")
+`,
+}
+
+/** Tout ce que la scène doit construire : les salles, puis la sortie. */
+export const PLACES: Place[] = [...ROOMS, EPILOGUE]
 
 const limits = new Map<RoomId, number>()
 /** Nombre de retouches à ne pas dépasser pour résoudre la salle : celui de la réparation de référence. */

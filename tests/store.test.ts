@@ -1,3 +1,4 @@
+import { ROOMS } from '../src/game/rooms'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const location = { hash: '#/room/1', replace: (hash: string) => void (location.hash = hash) }
@@ -7,7 +8,7 @@ vi.stubGlobal('location', location)
 vi.stubGlobal('localStorage', localStorage)
 let requests = 0
 vi.stubGlobal('navigator', { languages: ['en'], storage: { persist: async () => void requests++ } })
-const { actions, mirror, parseHash, parseLink, player, toHash, useGame } = await import('../src/game/store')
+const { actions, isOpen, mirror, parseHash, parseLink, player, toHash, useGame } = await import('../src/game/store')
 actions.toggleMute()
 
 describe('adresses', () => {
@@ -15,10 +16,11 @@ describe('adresses', () => {
     ['', { kind: 'title' }],
     ['#/floor/3', { kind: 'map', floor: 2 }],
     ['#/floor', { kind: 'map', floor: 0 }],
-    ['#/floor/99', { kind: 'map', floor: 3 }],
-    ['#/room/12', { kind: 'room', index: 11 }],
+    ['#/floor/99', { kind: 'map', floor: 4 }],
+    ['#/room/15', { kind: 'room', index: 14 }],
+    ['#/end', { kind: 'end' }],
     ['#/room/0', { kind: 'title' }],
-    ['#/room/13', { kind: 'title' }],
+    ['#/room/16', { kind: 'title' }],
     ['#/room/x', { kind: 'title' }],
     ['#/save/eJyL-_/1', { kind: 'save', code: 'eJyL-_' }],
     ['#/save/eJyL-_', { kind: 'save', code: '' }],
@@ -28,6 +30,32 @@ describe('adresses', () => {
   it('relit le lien qu’il écrit', () => {
     const screen = { kind: 'save', code: 'eJyL-_' } as const
     expect(parseHash(toHash(screen))).toEqual(screen)
+  })
+})
+
+describe('étages ouverts', () => {
+  const open = (...ids: string[]) => ROOMS.filter((_, i) => isOpen({ solved: Object.fromEntries(ids.map((id) => [id, true])), openAll: false }, i)).map((r) => r.floor)
+  it('deux salles résolues ouvrent l’étage suivant', () => {
+    expect(new Set(open('fencepost'))).toEqual(new Set([0]))
+    expect(new Set(open('fencepost', 'inverted'))).toEqual(new Set([0, 1]))
+  })
+  it('la nuit reste ouverte à qui y avait résolu une salle avant l’arrivée de la glacière', () => {
+    expect(open('zero', 'overflow', 'abyss').filter((floor) => floor === 4)).toHaveLength(3)
+  })
+})
+
+describe('sortie du donjon', () => {
+  it('ne s’ouvre qu’une fois la reine vaincue', () => {
+    location.hash = '#/end'
+    actions.sync()
+    expect(location.hash).toBe('#/')
+    useGame.setState({ solved: { queen: true } })
+    location.hash = '#/end'
+    actions.sync()
+    expect(location.hash).toBe('#/end')
+    expect(useGame.getState().screen).toEqual({ kind: 'end' })
+    useGame.setState({ solved: {} })
+    location.hash = '#/room/1'
   })
 })
 

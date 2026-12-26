@@ -1,9 +1,11 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import * as audio from '../audio'
 import { Player } from '../game/player'
-import { ROOMS } from '../game/rooms'
+import { EPILOGUE, PLACES, ROOMS } from '../game/rooms'
 import { compileRoom, runVariant } from '../game/runner'
 import { currentRoom, player, useGame, useTexts } from '../game/store'
 import { Stage } from '../scene/stage'
+import { Ending } from './Ending'
 import { MapScreen } from './MapScreen'
 import { Restore } from './Restore'
 import { TITLE_ROOM, Title } from './Title'
@@ -20,6 +22,7 @@ export function App() {
   const locale = useGame((s) => s.locale)
   const screen = useGame((s) => s.screen)
   const variant = useGame((s) => s.variant)
+  const [climbing, setClimbing] = useState(false)
   const [demoStep, setDemoStep] = useState(0)
 
   useEffect(() => {
@@ -55,7 +58,7 @@ export function App() {
   // `void` : dans les navigateurs récents scrollTo renvoie une promesse, que React prendrait pour un nettoyage.
   useEffect(() => void scrollTo({ top: 0, behavior: 'instant' }), [screen])
 
-  const floor = screen.kind === 'room' ? ROOMS[screen.index].floor : screen.kind === 'map' ? screen.floor : ROOMS[TITLE_ROOM].floor
+  const floor = screen.kind === 'room' ? ROOMS[screen.index].floor : screen.kind === 'map' ? screen.floor : screen.kind === 'end' ? EPILOGUE.floor : ROOMS[TITLE_ROOM].floor
   useEffect(() => {
     document.documentElement.dataset.floor = String(floor)
   }, [floor])
@@ -73,6 +76,26 @@ export function App() {
       const rest = () => stage.restOf(screen.index)
       stage.onPose = (dt) => player.tick(dt, rest())
       stage.setView({ kind: 'room', index: screen.index })
+    } else if (screen.kind === 'end') {
+      const index = PLACES.indexOf(EPILOGUE)
+      stage.setView({ kind: 'room', index })
+      setClimbing(stage.climbing)
+      const walk = new Player({ onStep: setDemoStep, onEnd: audio.playWin, onPause: () => {} })
+      const run = runVariant(EPILOGUE, compileRoom(EPILOGUE, EPILOGUE.program), 0)
+      walk.speed = 0.8
+      walk.load(run)
+      const calm = matchMedia('(prefers-reduced-motion: reduce)').matches
+      if (calm) walk.seek(run.steps.length - 1)
+      let waiting = !calm
+      stage.onPose = (dt) => {
+        // Pavé attend que la caméra l'ait rejoint.
+        if (waiting && !stage.climbing) {
+          waiting = false
+          setClimbing(false)
+          walk.play()
+        }
+        return walk.tick(dt, stage.restOf(index))
+      }
     } else {
       stage.setVariant(TITLE_ROOM, 0)
       stage.setView({ kind: 'room', index: TITLE_ROOM })
@@ -98,6 +121,7 @@ export function App() {
       {failure && <p className="no-webgl" role="alert">{t.app.noWebGL}</p>}
       {(screen.kind === 'title' || screen.kind === 'save') && <Title step={demoStep} />}
       {screen.kind === 'save' && <Restore key={screen.code} code={screen.code} />}
+      {screen.kind === 'end' && <Ending step={demoStep} climbing={climbing} />}
       {screen.kind === 'map' && <MapScreen floor={screen.floor} />}
       {screen.kind === 'room' && <Suspense><RoomScreen key={roomId} index={screen.index} /></Suspense>}
     </StageContext>
