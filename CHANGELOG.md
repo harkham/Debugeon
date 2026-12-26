@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.0](https://github.com/harkham/Debugeon/compare/v0.4.0...v0.5.0) (2026-12-26)
+
+
+### Nouveautés
+
+* ajoute un cinquième étage, la glacière, et une vraie fin ([#9](https://github.com/harkham/Debugeon/issues/9)) ([70509fe](https://github.com/harkham/Debugeon/commit/70509fed9ea5392407a9b1a539b43ca956f8ee7a))
+
 ## [0.4.0](https://github.com/harkham/Debugeon/compare/v0.3.0...v0.4.0) (2026-12-25)
 
 
