@@ -34,7 +34,7 @@ Il faut un navigateur récent avec WebGL 2. La progression est gardée dans le n
 
 ## Le jeu
 
-Douze salles sur quatre étages, une famille de bugs par salle : borne fausse, condition inversée, boucle infinie, masquage de variable, recherche dichotomique qui ne rétrécit plus, pile prise pour une file… La dernière en cache trois.
+Quinze salles sur cinq étages, une famille de bugs par salle : borne fausse, condition inversée, boucle infinie, masquage de variable, recherche dichotomique qui ne rétrécit plus, arguments inversés, pile prise pour une file… La dernière en cache trois.
 
 - **Plusieurs épreuves par salle.** Le même programme doit réussir dans des salles différentes : écrire la réponse en dur ne marche pas.
 - **Peu de retouches, sinon ça ne compte pas.** Le jeu compte les jetons modifiés, et chaque salle fixe un maximum. Au-delà, le programme se lance quand même, pour enquêter, mais la salle n'est pas résolue.
@@ -63,7 +63,7 @@ Quelques points qui valent le détour :
 - **Boucles infinies prouvées** (`vm.ts`) : la VM et la salle sont déterministes. Si l'état complet se répète à l'identique au même endroit, la boucle ne peut pas finir. Le jeu l'annonce comme une preuve, avec la période. Les boucles qui divergent sans se répéter sont arrêtées par une limite d'instructions.
 - **Voyage dans le temps** (`runner.ts`, `player.ts`) : l'exécution est calculée d'un coup et enregistrée. La scène se déduit de deux nombres, le pas et son avancement, ce qui permet de défiler dans les deux sens.
 - **Retouches** (`patch.ts`) : distance d'édition entre deux suites de jetons. Espaces et commentaires ne comptent pas, et `x = x + 1` pèse autant que `x += 1` ou `x++`.
-- **Une partie dans un lien** (`save.ts`) : seules les lignes modifiées sont écrites, puis compressées. Une partie terminée, programmes compris, tient en 550 caractères environ. Elle se place après le `#`, donc n'arrive jamais au serveur. Un lien peut venir de n'importe qui : il est vérifié, sa taille est limitée, et rien n'est ajouté sans accord.
+- **Une partie dans un lien** (`save.ts`) : seules les lignes modifiées sont écrites, puis compressées. Une partie terminée, programmes compris, tient en 640 caractères environ. Elle se place après le `#`, donc n'arrive jamais au serveur. Un lien peut venir de n'importe qui : il est vérifié, sa taille est limitée, et rien n'est ajouté sans accord.
 - **Inspecteur** : l'onglet Compilateur montre les jetons, l'arbre et le bytecode. Survoler un élément éclaire le code dont il vient.
 
 ## Ajouter une salle ou une langue

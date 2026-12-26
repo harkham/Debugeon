@@ -8,12 +8,12 @@ import { SMAAPass } from 'three/examples/jsm/postprocessing/SMAAPass.js'
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
 import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
 import { N8AOPass } from 'n8ao'
-import { ROOMS } from '../game/rooms'
+import { PLACES } from '../game/rooms'
 import type { WorldState } from '../game/world'
 import { SKY, SKY_GLSL } from './materials'
 import { ambienceAt, newAmbience } from './palette'
 import { RoomView, type Pose } from './room-view'
-import { clamp01, damp, random } from './util'
+import { clamp01, damp, lerp, random, smooth } from './util'
 
 /** Portion de l'écran laissée libre par l'interface, en pixels. */
 export interface Region {
@@ -31,6 +31,8 @@ const FOV = 20
 const FLOOR_GAP = 24
 const PORTRAIT_GAP = 54
 const PORTRAIT_DROP = 14.5
+/** Durée de la remontée vers la surface, en secondes. */
+const CLIMB = 6
 
 /** Le puits entier : une scène unique, une caméra qui voyage de salle en salle. */
 export class Stage {
@@ -44,7 +46,7 @@ export class Stage {
   private lamp = new PointLight('#fff', 0, 7, 1.6)
   private dust: Points
   private rooms: RoomView[] = []
-  private variants: number[] = ROOMS.map(() => 0)
+  private variants: number[] = PLACES.map(() => 0)
   private ambience = newAmbience()
   private view: View = { kind: 'map', floor: 0 }
   private region: Region | null = null
@@ -52,6 +54,8 @@ export class Stage {
   private eye = { target: new Vector3(), distance: 60, azimuth: AZIMUTH, elevation: ELEVATION, depth: 0, offsetX: 0, offsetY: 0, lamp: 0 }
   private orbit = { azimuth: 0, elevation: 0, zoom: 1 }
   private started = false
+  /** Remontée en cours : le point de départ, et la part déjà parcourue. */
+  private climb: { from: Vector3; depth: number; t: number } | null = null
   private portrait = false
   private frame = 0
   private last = 0
@@ -109,7 +113,7 @@ export class Stage {
     this.composer.addPass(new OutputPass())
     this.composer.addPass(new SMAAPass())
 
-    ROOMS.forEach((_, i) => this.buildRoom(i))
+    PLACES.forEach((_, i) => this.buildRoom(i))
     this.frame = requestAnimationFrame(this.tick)
   }
 
@@ -151,6 +155,13 @@ export class Stage {
   setView(view: View) {
     if (view.kind !== this.view.kind) this.orbit = { azimuth: 0, elevation: 0, zoom: 1 }
     this.view = view
+    const surface = view.kind === 'room' && PLACES[view.index].floor < 0
+    this.climb = surface && this.started && !this.reducedMotion.matches ? { from: this.eye.target.clone(), depth: this.eye.depth, t: 0 } : null
+  }
+
+  /** Vrai tant que la caméra remonte vers la surface. */
+  get climbing() {
+    return this.climb !== null
   }
 
   setVariant(index: number, variant: number) {
@@ -234,15 +245,16 @@ export class Stage {
   }
 
   private buildRoom(index: number) {
-    const room = new RoomView(ROOMS[index], index, this.variants[index])
+    const room = new RoomView(PLACES[index], index, this.variants[index])
     room.place(this.anchor(index))
     this.rooms[index] = room
     this.scene.add(room.root)
   }
 
-  /** Trois salles par étage, en escalier descendant ; en portrait, l'une sous l'autre. */
+  /** Trois salles par étage, en escalier descendant ; en portrait, l'une sous l'autre. La sortie est seule, au-dessus de tout. */
   private anchor(index: number): Vector3 {
-    const floor = Math.floor(index / 3)
+    const { floor } = PLACES[index]
+    if (floor < 0) return new Vector3(0, this.portrait ? PORTRAIT_GAP : FLOOR_GAP, 0)
     const slot = index % 3
     const right = new Vector3(Math.cos(AZIMUTH), 0, -Math.sin(AZIMUTH))
     const [side, drop] = this.portrait ? [[-1.2, 1.2, -0.6][slot], slot * PORTRAIT_DROP] : [(slot - 1) * 10.6, [-1.2, 1.2, 0.4][slot] + 1]
@@ -313,7 +325,7 @@ export class Stage {
       goal.copy(room.root.position).add(new Vector3(0, room.rest.stelae.length ? 0.6 : 0.5, 0))
       halfWidth = (width * Math.cos(AZIMUTH) + rows * Math.sin(AZIMUTH)) / 2 + 0.8
       halfHeight = (width * Math.sin(AZIMUTH) + rows * Math.cos(AZIMUTH)) * Math.sin(ELEVATION) * 0.5 + 1.05
-      depth = ROOMS[this.view.index].floor
+      depth = PLACES[this.view.index].floor
     } else {
       const gap = this.portrait ? PORTRAIT_GAP : FLOOR_GAP
       goal.set(0, -this.view.floor * gap - (this.portrait ? PORTRAIT_DROP - 0.4 : 1), 0)
@@ -327,11 +339,20 @@ export class Stage {
 
     const snap = !this.started || this.reducedMotion.matches
     const ease = (from: number, to: number, rate: number) => (snap ? to : damp(from, to, rate, dt))
-    eye.target.set(ease(eye.target.x, goal.x, 3.4), ease(eye.target.y, goal.y, 3.4), ease(eye.target.z, goal.z, 3.4))
+    if (this.climb) {
+      // Le puits défile à vitesse régulière : un simple lissage le traverserait en un éclair.
+      const { climb } = this
+      climb.t = Math.min(1, climb.t + dt / CLIMB)
+      eye.target.lerpVectors(climb.from, goal, smooth(climb.t))
+      eye.depth = lerp(climb.depth, depth, smooth(climb.t))
+      if (climb.t === 1) this.climb = null
+    } else {
+      eye.target.set(ease(eye.target.x, goal.x, 3.4), ease(eye.target.y, goal.y, 3.4), ease(eye.target.z, goal.z, 3.4))
+      eye.depth = ease(eye.depth, depth, 2.6)
+    }
     eye.distance = ease(eye.distance, distance, 3)
     eye.azimuth = ease(eye.azimuth, AZIMUTH + this.orbit.azimuth, 9)
     eye.elevation = ease(eye.elevation, ELEVATION + this.orbit.elevation, 9)
-    eye.depth = ease(eye.depth, depth, 2.6)
     eye.offsetX = ease(eye.offsetX, size.width / 2 - (region.x + region.width / 2), 5)
     eye.offsetY = ease(eye.offsetY, size.height / 2 - (region.y + region.height / 2), 5)
     this.started = true

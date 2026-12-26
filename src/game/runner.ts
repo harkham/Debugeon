@@ -3,7 +3,7 @@ import { build, type Compilation, type Library } from '../lang'
 import { lineAt, type Note, type Span } from '../lang/source'
 import { showValue } from '../lang/values'
 import { VM, type FrameView, type Outcome } from '../lang/vm'
-import type { Room } from './rooms'
+import type { Place } from './rooms'
 import { DIRECTIONS, distance, parseLayout, SPELLS, World, type Layout, type WorldEvent, type WorldState } from './world'
 
 /** Un pas du débogueur. Tout est figé : avancer ou reculer revient à changer d'indice. */
@@ -35,14 +35,14 @@ export interface Run {
 const MAX_STEPS = 4000
 
 /** Ce que la salle ajoute au langage. */
-export const libraryOf = (room: Room): Required<Library> => ({
+export const libraryOf = (room: Place): Required<Library> => ({
   builtins: [...room.spells, 'say' as const].map((id) => SPELLS[id]),
   constants: room.spells.some((id) => id === 'turn' || id === 'wall') ? DIRECTIONS : [],
 })
 
-export const compileRoom = (room: Room, source: string): Compilation => build(source, libraryOf(room))
+export const compileRoom = (room: Place, source: string): Compilation => build(source, libraryOf(room))
 
-export function runVariant(room: Room, compilation: Compilation, index: number): Run {
+export function runVariant(room: Place, compilation: Compilation, index: number): Run {
   const { source } = compilation
   const chunk = compilation.chunk!
   const layout = parseLayout(room.variants[index])
@@ -67,18 +67,18 @@ export function runVariant(room: Room, compilation: Compilation, index: number):
   return { layout, steps, outcome, cycles: vm.cycles, verdict: judge(room, layout, world.state, outcome) }
 }
 
-export function runAll(room: Room, compilation: Compilation): Run[] {
+export function runAll(room: Place, compilation: Compilation): Run[] {
   return room.variants.map((_, i) => runVariant(room, compilation, i))
 }
 
-function judge(room: Room, layout: Layout, state: WorldState, outcome: Outcome): Verdict {
+function judge(room: Place, layout: Layout, state: WorldState, outcome: Outcome): Verdict {
   if (outcome.kind !== 'done') return { ok: false, title: outcome.message, detail: outcome.help, span: outcome.span }
   const problem = missing(room, layout, state)
   return problem ? { ok: false, title: problem[0], detail: problem[1] } : { ok: true }
 }
 
 /** Ce qui manque une fois le programme terminé, ou rien si la salle est réussie. */
-function missing(room: Room, layout: Layout, state: WorldState): Note | null {
+function missing(room: Place, layout: Layout, state: WorldState): Note | null {
   const { stelae, chosen } = state
   if (room.goal === 'sorted') {
     const i = stelae.findIndex((s, k) => k > 0 && stelae[k - 1].value > s.value)

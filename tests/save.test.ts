@@ -24,7 +24,7 @@ describe('écrire et relire une partie', () => {
     const { code, complete: whole } = await encode(complete, 800)
     expect(whole).toBe(true)
     expect(code).toMatch(/^[\w-]+$/)
-    expect(code.length).toBeLessThan(600)
+    expect(code.length).toBeLessThan(700)
   })
   it.each([
     ['vide', ''],

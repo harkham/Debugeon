@@ -19,6 +19,8 @@ export type Screen =
   | { kind: 'title' }
   | { kind: 'map'; floor: number }
   | { kind: 'room'; index: number }
+  /** La sortie du donjon, une fois la reine vaincue. */
+  | { kind: 'end' }
   /** Une partie reçue par un lien, pas encore acceptée. */
   | { kind: 'save'; code: string }
 
@@ -66,6 +68,7 @@ export function parseHash(hash: string): Screen {
   const index = Math.trunc(Number(arg)) - 1
   if (page === 'floor') return { kind: 'map', floor: Math.min(FLOOR_COUNT - 1, Math.max(0, index || 0)) }
   if (page === 'room' && ROOMS[index]) return { kind: 'room', index }
+  if (page === 'end') return { kind: 'end' }
   if (page === 'save') return { kind: 'save', code: format === SAVE_FORMAT ? arg : '' }
   return { kind: 'title' }
 }
@@ -81,6 +84,7 @@ export const toHash = (screen: Screen): string => {
     case 'title': return '#/'
     case 'map': return `#/floor/${screen.floor + 1}`
     case 'room': return `#/room/${screen.index + 1}`
+    case 'end': return '#/end'
     case 'save': return `#/save/${screen.code}/${SAVE_FORMAT}`
   }
 }
@@ -136,12 +140,19 @@ function protect() {
 
 export const currentRoom = (state: State): Room => ROOMS[state.screen.kind === 'room' ? state.screen.index : 0]
 
-/** Deux salles résolues dans un étage ouvrent le suivant : on peut laisser une salle de côté. */
+/**
+ * Deux salles résolues dans un étage ouvrent le suivant : on peut laisser une salle de côté.
+ * Un étage où l'on a déjà résolu une salle reste ouvert, même si une mise à jour en ajoute un au-dessus.
+ */
 export function isOpen(state: Pick<Saved, 'solved' | 'openAll'>, index: number): boolean {
   const { floor } = ROOMS[index]
-  if (state.openAll || floor === 0 || state.solved[ROOMS[index].id]) return true
-  return ROOMS.filter((r) => r.floor === floor - 1 && state.solved[r.id]).length >= 2
+  if (state.openAll || floor === 0) return true
+  const solvedOn = (f: number) => ROOMS.filter((r) => r.floor === f && state.solved[r.id]).length
+  return solvedOn(floor) > 0 || solvedOn(floor - 1) >= 2
 }
+
+/** La reine vaincue, la sortie est libre. */
+export const canLeave = ({ solved }: Pick<Saved, 'solved'>): boolean => solved.queen === true
 
 /** Première salle ouverte à résoudre, -1 s'il n'en reste pas. */
 export const nextRoom = (state: Pick<Saved, 'solved' | 'openAll'>): number =>
@@ -211,6 +222,7 @@ export const actions = {
       set({ screen, ...session(room, state.sources[room.id] ?? room.broken) })
       return
     }
+    if (screen.kind === 'end' && !canLeave(state)) return actions.go({ kind: 'title' })
     player.load(null)
     set({ screen, showVictory: false, status: 'editing', runs: null })
   },

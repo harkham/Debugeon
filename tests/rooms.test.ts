@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { patchBetween } from '../src/game/patch'
-import { limitOf, ROOMS } from '../src/game/rooms'
+import { EPILOGUE, limitOf, ROOMS } from '../src/game/rooms'
 import { compileRoom, runAll } from '../src/game/runner'
 import { distance, parseLayout } from '../src/game/world'
 
@@ -54,6 +54,12 @@ describe('huile', () => {
   })
 })
 
+it('la sortie : le dernier programme de Pavé n’a pas de bug', () => {
+  const compilation = compileRoom(EPILOGUE, EPILOGUE.program)
+  expect(compilation.diagnostics).toEqual([])
+  for (const run of runAll(EPILOGUE, compilation)) expect(run.verdict).toEqual({ ok: true })
+})
+
 describe('retouches', () => {
   it('ignore espaces et commentaires', () => {
     expect(patchBetween('let a = 1', '# note\n  let   a =\n 1').size).toBe(0)
@@ -87,6 +93,10 @@ describe('autres bonnes réparations', () => {
     ['zero', 'best = 0', 'best = -99'],
     ['overflow', 'n - pass {', 'n - 1 - pass {'],
     ['overflow', 'pass in 0..n', 'pass in 1..n'],
+    ['swapped', 'function tile(row, column)', 'function tile(column, row)'],
+    ['swapped', 'row * width() + column', 'column * width() + row'],
+    ['hasty', '      return true\n', ''],
+    ['shared', 'trail = seen', 'trail = [seen[0]]'],
     ['bisect', 'low = middle\n', 'low = 1 + middle\n'],
   ])('%s : %j → %j', (id, from, to) => {
     const room = ROOMS.find((r) => r.id === id)!
